@@ -39,17 +39,17 @@ where
     C: Float + FloatConst,
     I: AddAssign + Copy + NumCast + Unsigned,
 {
-    fn shape(&self, request: Configuration) -> Result<Shape<C, I>, ShapingError> {
-        let left_right = Polygonal::<C, I>::left_right_front_facing(self, request);
+    fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
+        let left_right = Polygonal::<C, I>::left_right_front_facing(self, config);
         let vertices = Polygonal::<C, I>::vertices(self, left_right);
 
-        if request.prefer_strips {
+        if config.prefer_strips {
             Shape::as_strips(vertices, vec![])
         } else {
             let indices = Polygonal::<C, I>::indices(self);
 
-            if request.generate_normals {
-                let normals = if request.orientation.is_left() {
+            if config.generate_normals {
+                let normals = if config.orientation.is_left() {
                     vec!([zero(), zero(), -C::one()])
                 } else {
                     vec!([zero(), zero(), one()])

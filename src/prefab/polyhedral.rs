@@ -68,10 +68,10 @@ where
     C: Float + FloatConst,
     I: Copy + NumCast + Unsigned,
 {
-    fn shape(&self, request: Configuration) -> Result<Shape<C, I>, ShapingError> {
+    fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
         let mut vertices: Vec<[C; 3]> = self.vertices();
 
-        if request.orientation.is_left() {
+        if config.orientation.is_left() {
             for vertex in &mut vertices {
                 vertex[2] = vertex[2].neg();
             }
@@ -84,8 +84,8 @@ where
             i.push(cast::<_, I>(index).ok_or(ShapingError::IndexOverflow)?);
         }
 
-        if request.prefer_strips && let Some(index_strips) = self.strips() {
-            let lookup = |index| if request.orientation.is_ccw() {
+        if config.prefer_strips && let Some(index_strips) = self.strips() {
+            let lookup = |index| if config.orientation.is_ccw() {
                 i[index]
             } else {
                 i[self.vertex_count() - 1 - index]
@@ -100,11 +100,11 @@ where
             let mut normals = vec![];
             let mut indices = vec![];
             for face in self.faces() {
-                let (normal, triangle) = oriented_plane(&vertices, &face, request.orientation);
+                let (normal, triangle) = oriented_plane(&vertices, &face, config.orientation);
                 let mut iterator: Vec<_> = triangle.into();
                 for i in 0..self.vertices_per_face() - 3 {
                     iterator = iterator.into_iter()
-                        .chain(oriented_plane(&vertices, &face[i+1..], request.orientation).1)
+                        .chain(oriented_plane(&vertices, &face[i+1..], config.orientation).1)
                         .collect();
                 }
                 for index in iterator {
@@ -113,7 +113,7 @@ where
                 normals.push(normal);
             }
 
-            if request.generate_normals {
+            if config.generate_normals {
                 Shape::with_normals(vertices, normals, indices)
             } else {
                 Shape::without_normals(vertices, indices)

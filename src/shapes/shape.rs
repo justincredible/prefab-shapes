@@ -164,5 +164,5 @@ pub enum ShapingError {
 
 /// Construct a well-defined [`Shape`] on demand.
 pub trait Shaper<C: Float, I: Unsigned> {
-    fn shape(&self, request: Configuration) -> Result<Shape<C, I>, ShapingError>;
+    fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError>;
 }

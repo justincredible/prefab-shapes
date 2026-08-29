@@ -42,14 +42,14 @@ where
     C: Float + FloatConst + SubAssign,
     I: AddAssign + Copy + NumCast + Unsigned,
 {
-    fn shape(&self, request: Configuration) -> Result<Shape<C, I>, ShapingError> {
-        let right_left = !Polygonal::<C, I>::left_right_front_facing(self, request);
+    fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
+        let right_left = !Polygonal::<C, I>::left_right_front_facing(self, config);
         let mut vertices = Polygonal::<C, I>::vertices(self, right_left);
         let radius = Polygonal::<C, I>::radius(self);
         let fh = cast::<_, C>(0.5).unwrap();
         let cos_theta = fh / radius;
         let sin_theta = (C::one() - cos_theta * cos_theta).sqrt();
-        let apex = sin_theta * radius * if request.orientation.is_left() {
+        let apex = sin_theta * radius * if config.orientation.is_left() {
             -C::one()
         } else {
             one()
@@ -70,7 +70,7 @@ where
             i.push(cast::<_, I>(index).ok_or(ShapingError::IndexOverflow)?);
         }
 
-        let base = if request.orientation.is_right() {
+        let base = if config.orientation.is_right() {
             [zero(), zero(), -C::one()]
         } else {
             [zero(), zero(), one()]
@@ -80,30 +80,30 @@ where
 
         let offset: usize = sides.is_multiple_of(2).into();
         let vector = [0, 1, sides + offset];
-        let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+        let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
         normals.push(normal);
         triangle.into_iter().for_each(|index| indices.push(i[index]));
         let vector = [0, sides, sides + 1];
-        let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+        let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
         normals.push(normal);
         triangle.into_iter().for_each(|index| indices.push(i[index]));
         for vertex in 2..vertices.len() - 2 {
             let offset: usize = (sides.is_multiple_of(2) != vertex.is_multiple_of(2)).into();
             let vector = [vertex - 2, vertex, sides + offset];
-            let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+            let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
             normals.push(normal);
             triangle.into_iter().for_each(|index| indices.push(i[index]));
         }
         let vector = [vertices.len() - 4, vertices.len() - 3, sides + offset];
-        let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+        let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
         normals.push(normal);
         triangle.into_iter().for_each(|index| indices.push(i[index]));
         let vector = [vertices.len() - 3 - offset, sides, sides + 1];
-        let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+        let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
         normals.push(normal);
         triangle.into_iter().for_each(|index| indices.push(i[index]));
 
-        if request.generate_normals {
+        if config.generate_normals {
             Shape::with_normals(vertices, normals, indices)
         } else {
             Shape::without_normals(vertices, indices)

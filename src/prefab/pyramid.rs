@@ -42,10 +42,10 @@ where
     C: Float + FloatConst + SubAssign,
     I: AddAssign + Copy + NumCast + Unsigned,
 {
-    fn shape(&self, request: Configuration) -> Result<Shape<C, I>, ShapingError> {
-        let right_left = !Polygonal::<C, I>::left_right_front_facing(self, request);
+    fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
+        let right_left = !Polygonal::<C, I>::left_right_front_facing(self, config);
         let mut vertices = Polygonal::<C, I>::vertices(self, right_left);
-        let apex = Polygonal::<C, I>::radius(self) * if request.orientation.is_left() {
+        let apex = Polygonal::<C, I>::radius(self) * if config.orientation.is_left() {
             -C::one()
         } else {
             one()
@@ -60,7 +60,7 @@ where
             i.push(cast::<_, I>(index).ok_or(ShapingError::IndexOverflow)?);
         }
 
-        let base = if request.orientation.is_right() {
+        let base = if config.orientation.is_right() {
             [zero(), zero(), -C::one()]
         } else {
             [zero(), zero(), one()]
@@ -69,21 +69,21 @@ where
         let mut normals = std::iter::repeat_n(base, sides - 2).collect::<Vec<_>>();
 
         let vector = [0, 1, sides];
-        let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+        let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
         normals.push(normal);
         triangle.into_iter().for_each(|index| indices.push(i[index]));
         for vertex in 2..vertices.len() - 1 {
             let vector = [vertex - 2, vertex, sides];
-            let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+            let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
             normals.push(normal);
             triangle.into_iter().for_each(|index| indices.push(i[index]));
         }
         let vector = [vertices.len() - 3, vertices.len() - 2, sides];
-        let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+        let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
         normals.push(normal);
         triangle.into_iter().for_each(|index| indices.push(i[index]));
 
-        if request.generate_normals {
+        if config.generate_normals {
             Shape::with_normals(vertices, normals, indices)
         } else {
             Shape::without_normals(vertices, indices)
