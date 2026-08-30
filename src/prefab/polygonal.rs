@@ -6,7 +6,11 @@ use crate::shapes::Configuration;
 
 pub(super) type PolygonalSides = u16;
 
-/// Represents shapes with arbitrary polygonal faces.
+/// Represents shapes with arbitrary regular polygonal faces.
+///
+/// # Panics
+///
+/// May panic if `PolygonalSides` cannot be fully cast to coordinate type.
 pub(super) trait Polygonal<C, I>
 where
     C: Float + FloatConst,
@@ -15,19 +19,24 @@ where
     /// Number of sides of the polygon.
     fn sides(&self) -> PolygonalSides;
 
-    /// Center angle between two adjacent vertices.
-    /// Returns the half and full angle respectively.
-    fn angle(&self) -> (C, C) {
+    /// Exterior angle at the vertex.
+    /// Also the center angle between two adjacent vertices.
+    fn exterior_angle(&self) -> C {
         let sides = cast::<_, C>(self.sides()).unwrap();
 
-        (C::PI() / sides, C::TAU() / sides)
+        C::TAU() / sides
+    }
+
+    /// Half exterior angle at the vertex.
+    fn half_exterior_angle(&self) -> C {
+        let sides = cast::<_, C>(self.sides()).unwrap();
+
+        C::PI() / sides
     }
 
     /// Radius of the polygonal face with unit length edges.
     fn radius(&self) -> C {
-        let (half, angle) = self.angle();
-
-        half.cos() / angle.sin()
+        self.half_exterior_angle().cos() / self.exterior_angle().sin()
     }
 
     /// Cartesian coordinates of the polygon's vertices.
@@ -42,8 +51,9 @@ where
 
         let first = if left_right { -C::one() } else { one() };
 
-        let (half, angle) = self.angle();
-        for step in 0..self.sides()/2 {
+        let half = self.half_exterior_angle();
+        let angle = self.exterior_angle();
+        for step in 0 .. self.sides() / 2 {
             let value = if odd {
                 angle * cast::<_, C>(step+1).unwrap()
             } else {

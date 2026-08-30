@@ -59,7 +59,7 @@ where
         if config.orientation.is_left() {
             half_height = -half_height;
         }
-        let (mut half_angle, _) = Polygonal::<C, I>::angle(self);
+        let mut half_angle = Polygonal::<C, I>::half_exterior_angle(self);
         if config.orientation.is_cw() {
             half_angle = -half_angle;
         }
