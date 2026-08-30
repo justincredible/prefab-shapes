@@ -160,12 +160,12 @@ impl Polyhedral for PlatonicSolid {
         }
     }
 
-    fn vertices_per_face(&self) -> usize {
-        match self {
+    fn vertices_per_face(&self) -> Vec<usize> {
+        vec![match self {
             Self::Dodecahedron => 5,
             Self::Hexahedron => 4,
             _ => 3,
-        }
+        }]
     }
 
     fn strips(&self) -> Option<Vec<Vec<usize>>> {

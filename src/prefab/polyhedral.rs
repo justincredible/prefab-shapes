@@ -14,8 +14,8 @@ pub(super) trait Polyhedral {
     /// Returns a copy of the edge lists of each polyhedral vertex.
     fn edges(&self) -> Vec<Vec<usize>>;
 
-    /// Returns the number of vertices per face.
-    fn vertices_per_face(&self) -> usize;
+    /// Returns the numbers of vertices per face.
+    fn vertices_per_face(&self) -> Vec<usize>;
 
     /// Returns the number of polyhedral vertices.
     fn vertex_count(&self) -> usize {
@@ -39,7 +39,7 @@ pub(super) fn platonic_solid(solid: &(impl Polyhedral + ?Sized)) -> HashSet<Vec<
     let edges = solid.edges();
 
     for i in 0..solid.vertex_count() {
-        find_face(&mut faces, &edges, solid.vertices_per_face(), vec![i]);
+        find_face(&mut faces, &edges, solid.vertices_per_face()[0], vec![i]);
     }
 
     faces
@@ -102,7 +102,7 @@ where
             for face in self.faces() {
                 let (normal, triangle) = oriented_plane(&vertices, &face, config.orientation);
                 let mut iterator: Vec<_> = triangle.into();
-                for i in 0..self.vertices_per_face() - 3 {
+                for i in 0..face.len() - 3 {
                     iterator = iterator.into_iter()
                         .chain(oriented_plane(&vertices, &face[i+1..], config.orientation).1)
                         .collect();
@@ -110,7 +110,20 @@ where
                 for index in iterator {
                     indices.push(i[index]);
                 }
-                normals.push(normal);
+                let tpf = self.vertices_per_face()[0] - 2;
+                let least = self.vertices_per_face().iter().map(|v| v - 2).fold(tpf, |mut a, mut b| loop {
+                    let m = a.min(b);
+                    let r = a.max(b) % m;
+                    if r == 0 {
+                        break m;
+                    }
+                    a = m;
+                    b = r;
+                });
+                let limit = (face.len() - 2) / least;
+                for _var in 1 ..= limit {
+                    normals.push(normal);
+                }
             }
 
             if config.generate_normals {

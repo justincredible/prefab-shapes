@@ -135,12 +135,12 @@ impl Polyhedral for KpPolyhedron {
         }
     }
 
-    fn vertices_per_face(&self) -> usize {
+    fn vertices_per_face(&self) -> Vec<usize> {
         // geometrically incorrect but matches `faces()` definition
-        match self {
+        vec![match self {
             Self::GreatDodecahedron => 5,
             _ => 3,
-        }
+        }]
     }
 
     fn faces(&self) -> HashSet<Vec<usize>> {
