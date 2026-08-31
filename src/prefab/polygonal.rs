@@ -2,11 +2,11 @@ use std::ops::AddAssign;
 
 use num_traits::{cast, Float, FloatConst, one, NumCast, Unsigned, zero};
 
-use crate::shapes::Configuration;
+use crate::shapes::configuration::Orientation;
 
 pub(super) type PolygonalSides = u16;
 
-/// Represents shapes with arbitrary regular polygonal faces.
+/// Represents shapes with arbitrary regular, unit length polygonal faces.
 ///
 /// # Panics
 ///
@@ -99,11 +99,11 @@ where
         indices
     }
 
-    /// Determines if left-right vertex order is front facing
-    fn left_right_front_facing(&self, config: Configuration) -> bool {
+    /// Determines if left-right vertex order is front facing.
+    fn left_right_front_facing(&self, orientation: Orientation) -> bool {
         let odd = !self.sides().is_multiple_of(2);
 
-        odd && config.orientation.is_ccw() || !odd && config.orientation.is_cw()
+        odd && orientation.is_ccw() || !odd && orientation.is_cw()
     }
 }
 

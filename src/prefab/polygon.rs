@@ -40,7 +40,7 @@ where
     I: AddAssign + Copy + NumCast + Unsigned,
 {
     fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
-        let left_right = Polygonal::<C, I>::left_right_front_facing(self, config);
+        let left_right = Polygonal::<C, I>::left_right_front_facing(self, config.orientation);
         let vertices = Polygonal::<C, I>::vertices(self, left_right);
 
         if config.prefer_strips {

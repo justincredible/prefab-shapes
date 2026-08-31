@@ -43,7 +43,7 @@ where
     I: AddAssign + Copy + NumCast + Unsigned,
 {
     fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
-        let right_left = !Polygonal::<C, I>::left_right_front_facing(self, config);
+        let right_left = !Polygonal::<C, I>::left_right_front_facing(self, config.orientation);
         let mut vertices = Polygonal::<C, I>::vertices(self, right_left);
         let apex = Polygonal::<C, I>::radius(self) * if config.orientation.is_left() {
             -C::one()

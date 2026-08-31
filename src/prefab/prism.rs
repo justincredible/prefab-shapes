@@ -63,7 +63,7 @@ where
         if config.orientation.is_cw() {
             half_angle = -half_angle;
         }
-        let left_right = Polygonal::<C, I>::left_right_front_facing(self, config);
+        let left_right = Polygonal::<C, I>::left_right_front_facing(self, config.orientation);
         let mut vertices = Polygonal::<C, I>::vertices(self, !left_right);
         for vertex in &mut vertices {
             vertex[2] -= half_height;
