@@ -39,7 +39,9 @@ pub(super) fn platonic_solid(solid: &(impl Polyhedral + ?Sized)) -> HashSet<Vec<
     let edges = solid.edges();
 
     for i in 0..solid.vertex_count() {
-        find_face(&mut faces, &edges, solid.vertices_per_face()[0], vec![i]);
+        for j in solid.vertices_per_face() {
+            find_face(&mut faces, &edges, j, vec![i]);
+        }
     }
 
     faces

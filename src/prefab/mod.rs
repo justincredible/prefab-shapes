@@ -1,3 +1,4 @@
+pub mod archimedean_solid;
 pub mod kepler_poinsot;
 mod linear_algebra;
 pub mod platonic_solid;
