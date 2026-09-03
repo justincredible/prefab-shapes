@@ -1,7 +1,8 @@
 use num_traits::{cast, Float, FloatConst, one, zero};
 
 use crate::prefab::{
-    pentagonal::{Edge, Pentagonal},
+    polygon::Polygon,
+    polygonal::Polygonal,
     polyhedral::Polyhedral,
 };
 
@@ -66,52 +67,70 @@ impl Polyhedral for PlatonicSolid {
             Self::Dodecahedron => {
                 let f0 = zero();
                 let fh = cast::<_, C>(0.5).unwrap();
-                let pent = Pentagonal::new(Edge::Unit);
-                let agon = Pentagonal::new(Edge::Phi);
-                let inner = fh * fh / pent.width * pent.radius;
-                let outer = fh * (agon.radius + pent.radius);
+                let sr5 = cast::<_, C>(5.).unwrap().sqrt();
+                let phi = fh * (C::one() + sr5);
+                let pentagon = Polygon::new(5);
+                // Alternative radius and middle calculations.
+                let pent_radius = fh / Polygonal::<C, u8>::half_exterior_angle(&pentagon).sin();
+                let pent_center = Polygonal::<C, u8>::perpendicular_bisector(&pentagon);
+                let pent_width = Polygonal::<C, u8>::half_width(&pentagon);
+                let pent_middle = pent_radius * Polygonal::<C, u8>::exterior_angle(&pentagon).cos();
+                let agon_radius = phi * pent_radius;
+                // Specific calculation for phi * pent_center to control error.
+                let fq = cast::<_, C>(0.25).unwrap();
+                let f10 = cast::<_, C>(10.).unwrap();
+                let f22 = cast::<_, C>(22.).unwrap();
+                let agon_center = fq * (f10 + f22 / sr5).sqrt();
+                let agon_width = phi * pent_width;
+                let agon_middle = fh * pent_radius; // equal to phi * pent_middle for reals
+                let inner = fh / phi * pent_radius;
+                let outer = fh * (phi * pent_radius + pent_radius);
 
                 vec![
-                    [f0, pent.radius, outer],
-                    [-pent.width, pent.middle, outer],
-                    [pent.width, pent.middle, outer],
-                    [-fh, -pent.center, outer],
-                    [fh, -pent.center, outer],
-                    [f0, agon.radius, inner],
-                    [-agon.width, agon.middle, inner],
-                    [agon.width, agon.middle, inner],
-                    [-pent.width, -agon.center, inner],
-                    [pent.width, -agon.center, inner],
-                    [-pent.width, agon.center, -inner],
-                    [pent.width, agon.center, -inner],
-                    [-agon.width, -agon.middle, -inner],
-                    [agon.width, -agon.middle, -inner],
-                    [f0, -agon.radius, -inner],
-                    [-fh, pent.center, -outer],
-                    [fh, pent.center, -outer],
-                    [-pent.width, -pent.middle, -outer],
-                    [pent.width, -pent.middle, -outer],
-                    [f0, -pent.radius, -outer],
+                    [f0, pent_radius, outer],
+                    [-pent_width, pent_middle, outer],
+                    [pent_width, pent_middle, outer],
+                    [-fh, -pent_center, outer],
+                    [fh, -pent_center, outer],
+                    [f0, agon_radius, inner],
+                    [-agon_width, agon_middle, inner],
+                    [agon_width, agon_middle, inner],
+                    [-pent_width, -agon_center, inner],
+                    [pent_width, -agon_center, inner],
+                    [-pent_width, agon_center, -inner],
+                    [pent_width, agon_center, -inner],
+                    [-agon_width, -agon_middle, -inner],
+                    [agon_width, -agon_middle, -inner],
+                    [f0, -agon_radius, -inner],
+                    [-fh, pent_center, -outer],
+                    [fh, pent_center, -outer],
+                    [-pent_width, -pent_middle, -outer],
+                    [pent_width, -pent_middle, -outer],
+                    [f0, -pent_radius, -outer],
                 ]
             },
             Self::Icosahedron => {
                 let f0 = zero();
                 let fh = cast::<_, C>(0.5).unwrap();
-                let pent = Pentagonal::new(Edge::Unit);
-                let apex = (pent.width / fh - fh) * pent.radius;
+                let pentagon = Polygon::new(5);
+                let pent_radius = Polygonal::<C, u8>::radius(&pentagon);
+                let pent_center = Polygonal::<C, u8>::perpendicular_bisector(&pentagon);
+                let pent_width = Polygonal::<C, u8>::half_width(&pentagon);
+                let pent_middle = Polygonal::<C, u8>::middle(&pentagon);
+                let apex = (pent_width / fh - fh) * pent_radius;
 
                 vec![
                     [f0, apex, f0],
-                    [f0, fh * pent.radius, -pent.radius],
-                    [-pent.width, fh * pent.radius, -pent.middle],
-                    [pent.width, fh * pent.radius, -pent.middle],
-                    [-fh, fh * pent.radius, pent.center],
-                    [fh, fh * pent.radius, pent.center],
-                    [-fh, -fh * pent.radius, -pent.center],
-                    [fh, -fh * pent.radius, -pent.center],
-                    [-pent.width, -fh * pent.radius, pent.middle],
-                    [pent.width, -fh * pent.radius, pent.middle],
-                    [f0, -fh * pent.radius, pent.radius],
+                    [f0, fh * pent_radius, -pent_radius],
+                    [-pent_width, fh * pent_radius, -pent_middle],
+                    [pent_width, fh * pent_radius, -pent_middle],
+                    [-fh, fh * pent_radius, pent_center],
+                    [fh, fh * pent_radius, pent_center],
+                    [-fh, -fh * pent_radius, -pent_center],
+                    [fh, -fh * pent_radius, -pent_center],
+                    [-pent_width, -fh * pent_radius, pent_middle],
+                    [pent_width, -fh * pent_radius, pent_middle],
+                    [f0, -fh * pent_radius, pent_radius],
                     [f0, -apex, f0],
                 ]
             },

@@ -2,8 +2,9 @@ use std::collections::HashSet;
 use num_traits::{cast, Float, FloatConst, one, zero};
 
 use crate::prefab::{
-    pentagonal::{Edge, Pentagonal},
     platonic_solid::PlatonicSolid,
+    polygon::Polygon,
+    polygonal::Polygonal,
     polyhedral::{platonic_solid, Polyhedral},
 };
 
@@ -31,32 +32,35 @@ impl Polyhedral for KpPolyhedron {
                 let npsi = fh * (sr5 - f1);
                 let psi2 = fh * (f3 - sr5);
                 let npsi3h = fh * (sr5 - f2);
-                let pent = Pentagonal::new(Edge::Unit);
+                let pentagon = Polygon::new(5);
+                let pent_radius = Polygonal::<C, u8>::radius(&pentagon);
+                let pent_center = Polygonal::<C, u8>::perpendicular_bisector(&pentagon);
+                let pent_middle = Polygonal::<C, u8>::middle(&pentagon);
 
                 PlatonicSolid::Icosahedron.vertices()
                     .into_iter()
                     .map(|[x,y,z]: [C; 3]| [x,-z,y])
                     .chain([
-                        [-fh * psi2, psi2 * pent.center, fh * pent.radius],
-                        [fh * psi2, psi2 * pent.center, fh * pent.radius],
-                        [-fh * npsi, -psi2 * pent.middle, fh * pent.radius],
-                        [fh * npsi, -psi2 * pent.middle, fh * pent.radius],
-                        [f0, psi2 * -pent.radius, fh * pent.radius],
-                        [-fh * npsi, npsi * pent.center, npsi3h * pent.radius],
-                        [fh * npsi, npsi * pent.center, npsi3h * pent.radius],
-                        [-fh, -npsi * pent.middle, npsi3h * pent.radius],
-                        [fh, -npsi * pent.middle, npsi3h * pent.radius],
-                        [f0, -npsi * pent.radius, npsi3h * pent.radius],
-                        [f0, npsi * pent.radius, -npsi3h * pent.radius],
-                        [-fh, npsi * pent.middle, -npsi3h * pent.radius],
-                        [fh, npsi * pent.middle, -npsi3h * pent.radius],
-                        [-fh * npsi, -npsi * pent.center, -npsi3h * pent.radius],
-                        [fh * npsi, -npsi * pent.center, -npsi3h * pent.radius],
-                        [f0, psi2 * pent.radius, -fh * pent.radius],
-                        [-fh * npsi, psi2 * pent.middle, -fh * pent.radius],
-                        [fh * npsi, psi2 * pent.middle, -fh * pent.radius],
-                        [-fh * psi2, -psi2 * pent.center, -fh * pent.radius],
-                        [fh * psi2, -psi2 * pent.center, -fh * pent.radius],
+                        [-fh * psi2, psi2 * pent_center, fh * pent_radius],
+                        [fh * psi2, psi2 * pent_center, fh * pent_radius],
+                        [-fh * npsi, -psi2 * pent_middle, fh * pent_radius],
+                        [fh * npsi, -psi2 * pent_middle, fh * pent_radius],
+                        [f0, psi2 * -pent_radius, fh * pent_radius],
+                        [-fh * npsi, npsi * pent_center, npsi3h * pent_radius],
+                        [fh * npsi, npsi * pent_center, npsi3h * pent_radius],
+                        [-fh, -npsi * pent_middle, npsi3h * pent_radius],
+                        [fh, -npsi * pent_middle, npsi3h * pent_radius],
+                        [f0, -npsi * pent_radius, npsi3h * pent_radius],
+                        [f0, npsi * pent_radius, -npsi3h * pent_radius],
+                        [-fh, npsi * pent_middle, -npsi3h * pent_radius],
+                        [fh, npsi * pent_middle, -npsi3h * pent_radius],
+                        [-fh * npsi, -npsi * pent_center, -npsi3h * pent_radius],
+                        [fh * npsi, -npsi * pent_center, -npsi3h * pent_radius],
+                        [f0, psi2 * pent_radius, -fh * pent_radius],
+                        [-fh * npsi, psi2 * pent_middle, -fh * pent_radius],
+                        [fh * npsi, psi2 * pent_middle, -fh * pent_radius],
+                        [-fh * psi2, -psi2 * pent_center, -fh * pent_radius],
+                        [fh * psi2, -psi2 * pent_center, -fh * pent_radius],
                     ])
                     .collect()
             },
@@ -76,24 +80,26 @@ impl Polyhedral for KpPolyhedron {
                 let sr5 = cast::<_, C>(5.).unwrap().sqrt();
                 let npsi = fh * (sr5 - f1);
                 let psi2 = fh * (f3 - sr5);
-                let pent = Pentagonal::new(Edge::Unit);
-                let half_height = fq * (f5 - sr5) * pent.radius;
-                let circle = fh * npsi * pent.radius;
+                let pentagon = Polygon::new(5);
+                let pent_radius = Polygonal::<C, u8>::radius(&pentagon);
+                let pent_middle = Polygonal::<C, u8>::middle(&pentagon);
+                let half_height = fq * (f5 - sr5) * pent_radius;
+                let circle = fh * npsi * pent_radius;
 
                 PlatonicSolid::Dodecahedron.vertices()
                     .into_iter()
                     .chain([
                         [f0, f0, half_height],
-                        [-fh * npsi, -psi2 * pent.middle + npsi * pent.radius, circle],
-                        [fh * npsi, -psi2 * pent.middle + npsi * pent.radius, circle],
-                        [-fh, -psi2 * pent.radius + npsi * pent.middle, circle],
-                        [fh, -psi2 * pent.radius + npsi * pent.middle, circle],
-                        [f0, -npsi * pent.radius, circle],
-                        [f0, npsi * pent.radius, -circle],
-                        [-fh, psi2 * pent.radius - npsi * pent.middle, -circle],
-                        [fh, psi2 * pent.radius - npsi * pent.middle, -circle],
-                        [-fh * npsi, psi2 * pent.middle - npsi * pent.radius, -circle],
-                        [fh * npsi, psi2 * pent.middle - npsi * pent.radius, -circle],
+                        [-fh * npsi, -psi2 * pent_middle + npsi * pent_radius, circle],
+                        [fh * npsi, -psi2 * pent_middle + npsi * pent_radius, circle],
+                        [-fh, -psi2 * pent_radius + npsi * pent_middle, circle],
+                        [fh, -psi2 * pent_radius + npsi * pent_middle, circle],
+                        [f0, -npsi * pent_radius, circle],
+                        [f0, npsi * pent_radius, -circle],
+                        [-fh, psi2 * pent_radius - npsi * pent_middle, -circle],
+                        [fh, psi2 * pent_radius - npsi * pent_middle, -circle],
+                        [-fh * npsi, psi2 * pent_middle - npsi * pent_radius, -circle],
+                        [fh * npsi, psi2 * pent_middle - npsi * pent_radius, -circle],
                         [f0, f0, -half_height],
                     ])
                     .collect()
