@@ -30,11 +30,7 @@ impl Prism {
     }
 }
 
-impl<C, I> Polygonal<C, I> for Prism
-where
-    C: Float + FloatConst,
-    I: AddAssign + Copy + NumCast + Unsigned,
-{
+impl Polygonal for Prism {
     fn sides(&self) -> PolygonalSides {
         self.polygon.sides
     }
@@ -50,7 +46,7 @@ where
         let mut half_height = if self.anti {
             let f1 = C::one();
             let f2 = f1 + f1;
-            let r = Polygonal::<C, I>::radius(self);
+            let r: C = self.radius();
             let rr = r * r;
             fh * (f1 - rr * (f2 - (f2 + f2 - f1 / rr).sqrt())).sqrt()
         } else {
@@ -59,29 +55,29 @@ where
         if config.orientation.is_left() {
             half_height = -half_height;
         }
-        let mut half_angle = Polygonal::<C, I>::half_exterior_angle(self);
+        let mut half_angle: C = self.half_exterior_angle();
         if config.orientation.is_cw() {
             half_angle = -half_angle;
         }
-        let left_right = Polygonal::<C, I>::left_right_front_facing(self, config.orientation);
-        let mut vertices = Polygonal::<C, I>::vertices(self, !left_right);
+        let left_right = self.left_right_front_facing(config.orientation);
+        let mut vertices = self.vertices(!left_right);
         for vertex in &mut vertices {
             vertex[2] -= half_height;
             if self.anti {
                 rotation_z(vertex, half_angle);
             }
         }
-        for mut vertex in Polygonal::<C, I>::vertices(self, left_right) {
+        for mut vertex in self.vertices(left_right) {
             vertex[2] += half_height;
             vertices.push(vertex);
         }
 
-        let mut indices = Polygonal::<C, I>::indices(self);
+        let mut indices = self.indices();
         let sides = self.polygon.sides as usize;
         let base = cast::<_, I>(sides).ok_or(ShapingError::IndexOverflow)?;
         // check all vertices do not exceed index types maximum
         cast::<_, I>(vertices.len() - 1).ok_or(ShapingError::IndexOverflow)?;
-        for index in Polygonal::<C, I>::indices(self) {
+        for index in self.indices::<I>() {
             indices.push(index + base);
         }
         let mut i = Vec::with_capacity(vertices.len());

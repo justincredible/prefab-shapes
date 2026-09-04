@@ -33,9 +33,9 @@ impl Polyhedral for KpPolyhedron {
                 let psi2 = fh * (f3 - sr5);
                 let npsi3h = fh * (sr5 - f2);
                 let pentagon = Polygon::new(5);
-                let pent_radius = Polygonal::<C, u8>::radius(&pentagon);
-                let pent_center = Polygonal::<C, u8>::perpendicular_bisector(&pentagon);
-                let pent_middle = Polygonal::<C, u8>::middle(&pentagon);
+                let pent_radius = pentagon.radius();
+                let pent_center = pentagon.perpendicular_bisector();
+                let pent_middle = pentagon.middle();
 
                 PlatonicSolid::Icosahedron.vertices()
                     .into_iter()
@@ -81,8 +81,8 @@ impl Polyhedral for KpPolyhedron {
                 let npsi = fh * (sr5 - f1);
                 let psi2 = fh * (f3 - sr5);
                 let pentagon = Polygon::new(5);
-                let pent_radius = Polygonal::<C, u8>::radius(&pentagon);
-                let pent_middle = Polygonal::<C, u8>::middle(&pentagon);
+                let pent_radius = pentagon.radius();
+                let pent_middle = pentagon.middle();
                 let half_height = fq * (f5 - sr5) * pent_radius;
                 let circle = fh * npsi * pent_radius;
 

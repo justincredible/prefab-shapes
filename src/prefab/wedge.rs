@@ -27,11 +27,7 @@ impl Wedge {
     }
 }
 
-impl<C, I> Polygonal<C, I> for Wedge
-where
-    C: Float + FloatConst,
-    I: AddAssign + Copy + NumCast + Unsigned,
-{
+impl Polygonal for Wedge {
     fn sides(&self) -> PolygonalSides {
         self.0.sides
     }
@@ -43,9 +39,9 @@ where
     I: AddAssign + Copy + NumCast + Unsigned,
 {
     fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
-        let right_left = !Polygonal::<C, I>::left_right_front_facing(self, config.orientation);
-        let mut vertices = Polygonal::<C, I>::vertices(self, right_left);
-        let radius = Polygonal::<C, I>::radius(self);
+        let right_left = !self.left_right_front_facing(config.orientation);
+        let mut vertices = self.vertices(right_left);
+        let radius = self.radius();
         let fh = cast::<_, C>(0.5).unwrap();
         let cos_theta = fh / radius;
         let sin_theta = (C::one() - cos_theta * cos_theta).sqrt();
@@ -62,7 +58,7 @@ where
             vertices.push([-fh, zero(), apex]);
         }
 
-        let mut indices = Polygonal::<C, I>::indices(self);
+        let mut indices = self.indices();
         let mut i = Vec::with_capacity(vertices.len());
         i.push(zero());
         i.push(one());

@@ -27,11 +27,7 @@ impl Pyramid {
     }
 }
 
-impl<C, I> Polygonal<C, I> for Pyramid
-where
-    C: Float + FloatConst,
-    I: AddAssign + Copy + NumCast + Unsigned,
-{
+impl Polygonal for Pyramid {
     fn sides(&self) -> PolygonalSides {
         self.0.sides
     }
@@ -43,16 +39,16 @@ where
     I: AddAssign + Copy + NumCast + Unsigned,
 {
     fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
-        let right_left = !Polygonal::<C, I>::left_right_front_facing(self, config.orientation);
-        let mut vertices = Polygonal::<C, I>::vertices(self, right_left);
-        let apex = Polygonal::<C, I>::radius(self) * if config.orientation.is_left() {
+        let right_left = !self.left_right_front_facing(config.orientation);
+        let mut vertices = self.vertices(right_left);
+        let apex = self.radius::<C>() * if config.orientation.is_left() {
             -C::one()
         } else {
             one()
         };
         vertices.push([zero(), zero(), apex]);
 
-        let mut indices = Polygonal::<C, I>::indices(self);
+        let mut indices = self.indices();
         let mut i = Vec::with_capacity(vertices.len());
         i.push(zero());
         i.push(one());

@@ -24,11 +24,7 @@ impl Polygon {
     }
 }
 
-impl<C, I> Polygonal<C, I> for Polygon
-where
-    C: Float + FloatConst,
-    I: AddAssign + Copy + NumCast + Unsigned,
-{
+impl Polygonal for Polygon {
     fn sides(&self) -> PolygonalSides {
         self.sides
     }
@@ -40,13 +36,13 @@ where
     I: AddAssign + Copy + NumCast + Unsigned,
 {
     fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
-        let left_right = Polygonal::<C, I>::left_right_front_facing(self, config.orientation);
-        let vertices = Polygonal::<C, I>::vertices(self, left_right);
+        let left_right = self.left_right_front_facing(config.orientation);
+        let vertices = self.vertices(left_right);
 
         if config.prefer_strips {
             Shape::as_strips(vertices, vec![])
         } else {
-            let indices = Polygonal::<C, I>::indices(self);
+            let indices = self.indices();
 
             if config.generate_normals {
                 let normals = if config.orientation.is_left() {

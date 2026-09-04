@@ -11,17 +11,14 @@ pub(super) type PolygonalSides = u16;
 /// # Panics
 ///
 /// May panic if `PolygonalSides` cannot be fully cast to coordinate type.
-pub(super) trait Polygonal<C, I>
-where
-    C: Float + FloatConst,
-    I: AddAssign + Copy + NumCast + Unsigned,
-{
+pub(super) trait Polygonal {
     /// Number of sides of the polygon.
     fn sides(&self) -> PolygonalSides;
 
     /// Interior angle at the vertex.
     #[allow(unused)]
-    fn interior_angle(&self) -> C {
+    fn interior_angle<C>(&self) -> C
+    where C: Float + FloatConst {
         let sides = cast::<_, C>(self.sides()).unwrap();
         let sides_less_two = sides - C::one() - one();
 
@@ -30,85 +27,94 @@ where
 
     /// Exterior angle at the vertex.
     /// Also the center angle between two adjacent vertices.
-    fn exterior_angle(&self) -> C {
+    fn exterior_angle<C>(&self) -> C
+    where C: Float + FloatConst {
         let sides = cast::<_, C>(self.sides()).unwrap();
 
         C::TAU() / sides
     }
 
     /// Half exterior angle at the vertex.
-    fn half_exterior_angle(&self) -> C {
+    fn half_exterior_angle<C>(&self) -> C
+    where C: Float + FloatConst {
         let sides = cast::<_, C>(self.sides()).unwrap();
 
         C::PI() / sides
     }
 
     /// Radius of the polygonal face with unit length edges.
-    fn radius(&self) -> C {
-        self.half_exterior_angle().cos() / self.exterior_angle().sin()
+    fn radius<C>(&self) -> C
+    where C: Float + FloatConst {
+        self.half_exterior_angle::<C>().cos() / self.exterior_angle::<C>().sin()
     }
 
     /// Distance between center and midpoint of an edge.
-    fn perpendicular_bisector(&self) -> C {
-        self.radius() * self.half_exterior_angle().cos()
+    fn perpendicular_bisector<C>(&self) -> C
+    where C: Float + FloatConst {
+        self.radius::<C>() * self.half_exterior_angle::<C>().cos()
     }
 
     /// Height is the difference between an edge's midpoint
     /// and the furthest perpendicular point within the polygon.
     #[allow(unused)]
-    fn height(&self) -> C {
+    fn height<C>(&self) -> C
+    where C: Float + FloatConst {
         if self.sides().is_multiple_of(2) {
-            self.perpendicular_bisector() * (C::one() + one())
+            self.perpendicular_bisector::<C>() * (C::one() + one())
         } else {
-            self.perpendicular_bisector() + self.radius()
+            self.perpendicular_bisector::<C>() + self.radius::<C>()
         }
     }
 
     /// Width is the greatest distance between two vertices
     /// that is parallel to an edge.
     #[allow(unused)]
-    fn width(&self) -> C {
+    fn width<C>(&self) -> C
+    where C: Float + FloatConst {
         if self.sides().is_multiple_of(4) {
-            self.height()
+            self.height::<C>()
         } else if self.sides().is_multiple_of(2) {
-            self.radius() * (C::one() + one())
+            self.radius::<C>() * (C::one() + one())
         } else {
-            let radius = self.radius();
+            let radius = self.radius::<C>();
             let radius2 = radius * radius;
-            let angle = cast::<_, C>(self.sides() / 2).unwrap() * self.exterior_angle();
+            let angle = cast::<_, C>(self.sides() / 2).unwrap() * self.exterior_angle::<C>();
 
             ((radius2 + radius2) * (C::one() - angle.cos())).sqrt()
         }
     }
 
     /// Half of the width.
-    fn half_width(&self) -> C {
+    fn half_width<C>(&self) -> C
+    where C: Float + FloatConst {
         if self.sides().is_multiple_of(4) {
-            self.perpendicular_bisector()
+            self.perpendicular_bisector::<C>()
         } else if self.sides().is_multiple_of(2) {
-            self.radius()
+            self.radius::<C>()
         } else {
-            let angle = cast::<_, C>(self.sides() / 2).unwrap() * self.half_exterior_angle();
+            let angle = cast::<_, C>(self.sides() / 2).unwrap() * self.half_exterior_angle::<C>();
 
-            self.radius() * angle.sin()
+            self.radius::<C>() * angle.sin()
         }
     }
 
     /// Middle is the distance between the center and a width line.
-    fn middle(&self) -> C {
+    fn middle<C>(&self) -> C
+    where C: Float + FloatConst {
         if self.sides().is_multiple_of(2) {
             zero()
         } else {
-            let angle = cast::<_, C>(self.sides() / 2).unwrap() * self.half_exterior_angle();
+            let angle = cast::<_, C>(self.sides() / 2).unwrap() * self.half_exterior_angle::<C>();
 
-            self.radius() * angle.cos()
+            self.radius::<C>() * angle.cos()
         }
     }
 
     /// Cartesian coordinates of the polygon's vertices.
     /// Vertices are in triangle strip order for the polygon,
     /// which may not be correct for implementors.
-    fn vertices(&self, left_right: bool) -> Vec<[C; 3]> {
+    fn vertices<C>(&self, left_right: bool) -> Vec<[C; 3]>
+    where C: Float + FloatConst {
         let mut vertices = Vec::with_capacity(self.sides().into());
         let odd = !self.sides().is_multiple_of(2);
         if odd {
@@ -117,8 +123,8 @@ where
 
         let first = if left_right { -C::one() } else { one() };
 
-        let half = self.half_exterior_angle();
-        let angle = self.exterior_angle();
+        let half = self.half_exterior_angle::<C>();
+        let angle = self.exterior_angle::<C>();
         for step in 0 .. self.sides() / 2 {
             let value = if odd {
                 angle * cast::<_, C>(step+1).unwrap()
@@ -126,8 +132,8 @@ where
                 half + angle * cast::<_, C>(step).unwrap()
             };
             let mut point = [
-                self.radius() * first * value.sin(),
-                self.radius() * value.cos(),
+                self.radius::<C>() * first * value.sin(),
+                self.radius::<C>() * value.cos(),
                 // Consumers are responsible for centering with respect to depth.
                 zero(),
             ];
@@ -140,7 +146,8 @@ where
     }
 
     /// Index list of triangles that cover the polygonal face.
-    fn indices(&self) -> Vec<I> {
+    fn indices<I>(&self) -> Vec<I>
+    where I: AddAssign + Copy + NumCast + Unsigned {
         let mut indices = Vec::with_capacity(3 * (self.sides() as usize - 2));
 
         let mut a = zero();
@@ -249,8 +256,8 @@ mod tests {
     #[test]
     fn height_min_odd() {
         let polygon = Polygon::new(3);
-        let vertices = Polygonal::<Real, Index>::vertices(&polygon, true);
-        let height = Polygonal::<Real, Index>::height(&polygon);
+        let vertices = polygon.vertices::<Real>(true);
+        let height: Real = polygon.height();
 
         epsilon_error(height - (vertices[0][1] - vertices[vertices.len() - 1][1]));
     }
@@ -258,8 +265,8 @@ mod tests {
     #[test]
     fn height_min_even() {
         let polygon = Polygon::new(4);
-        let vertices = Polygonal::<Real, Index>::vertices(&polygon, true);
-        let height = Polygonal::<Real, Index>::height(&polygon);
+        let vertices = polygon.vertices::<Real>(true);
+        let height: Real = polygon.height();
 
         epsilon_error(height - (vertices[0][1] - vertices[vertices.len() - 1][1]));
     }
@@ -267,8 +274,8 @@ mod tests {
     #[test]
     fn height_max_odd() {
         let polygon = Polygon::new(u16::MAX);
-        let vertices = Polygonal::<Real, Index>::vertices(&polygon, true);
-        let height = Polygonal::<Real, Index>::height(&polygon);
+        let vertices = polygon.vertices::<Real>(true);
+        let height: Real = polygon.height();
 
         epsilon_error(height - (vertices[0][1] - vertices[vertices.len() - 1][1]));
     }
@@ -276,8 +283,8 @@ mod tests {
     #[test]
     fn height_max_even() {
         let polygon = Polygon::new(u16::MAX - 1);
-        let vertices = Polygonal::<Real, Index>::vertices(&polygon, true);
-        let height = Polygonal::<Real, Index>::height(&polygon);
+        let vertices = polygon.vertices::<Real>(true);
+        let height: Real = polygon.height();
 
         epsilon_error(height - (vertices[0][1] - vertices[vertices.len() - 1][1]));
     }
@@ -285,8 +292,8 @@ mod tests {
     #[test]
     fn width_min_odd_plus() {
         let polygon = Polygon::new(3);
-        let vertices = Polygonal::<Real, Index>::vertices(&polygon, true);
-        let width = Polygonal::<Real, Index>::width(&polygon);
+        let vertices = polygon.vertices::<Real>(true);
+        let width: Real = polygon.width();
 
         epsilon_error(width - (vertices[1][0] - vertices[2][0]).abs());
     }
@@ -294,8 +301,8 @@ mod tests {
     #[test]
     fn width_min_even_plus() {
         let polygon = Polygon::new(4);
-        let vertices = Polygonal::<Real, Index>::vertices(&polygon, true);
-        let width = Polygonal::<Real, Index>::width(&polygon);
+        let vertices = polygon.vertices::<Real>(true);
+        let width: Real = polygon.width();
 
         epsilon_error(width - (vertices[2][0] - vertices[3][0]).abs());
     }
@@ -303,8 +310,8 @@ mod tests {
     #[test]
     fn width_min_odd_minus() {
         let polygon = Polygon::new(5);
-        let vertices = Polygonal::<Real, Index>::vertices(&polygon, true);
-        let width = Polygonal::<Real, Index>::width(&polygon);
+        let vertices = polygon.vertices::<Real>(true);
+        let width: Real = polygon.width();
 
         epsilon_error(width - (vertices[1][0] - vertices[2][0]).abs());
     }
@@ -312,8 +319,8 @@ mod tests {
     #[test]
     fn width_min_even_minus() {
         let polygon = Polygon::new(6);
-        let vertices = Polygonal::<Real, Index>::vertices(&polygon, true);
-        let width = Polygonal::<Real, Index>::width(&polygon);
+        let vertices = polygon.vertices::<Real>(true);
+        let width: Real = polygon.width();
 
         epsilon_error(width - (vertices[2][0] - vertices[3][0]).abs());
     }
@@ -321,9 +328,9 @@ mod tests {
     #[test]
     fn width_max_odd_plus() {
         let polygon = Polygon::new(u16::MAX);
-        let vertices = Polygonal::<Real, Index>::vertices(&polygon, true);
-        let width = Polygonal::<Real, Index>::width(&polygon);
-        let vertex = Polygonal::<Real, Index>::sides(&polygon).to_usize().unwrap() / 2;
+        let vertices = polygon.vertices::<Real>(true);
+        let width: Real = polygon.width();
+        let vertex = polygon.sides().to_usize().unwrap() / 2;
 
         epsilon_error(width - (vertices[vertex][0] - vertices[vertex + 1][0]).abs());
     }
@@ -331,9 +338,9 @@ mod tests {
     #[test]
     fn width_max_even_plus() {
         let polygon = Polygon::new(u16::MAX - 7);
-        let vertices = Polygonal::<Real, Index>::vertices(&polygon, true);
-        let width = Polygonal::<Real, Index>::width(&polygon);
-        let vertex = Polygonal::<Real, Index>::sides(&polygon).to_usize().unwrap() / 2;
+        let vertices = polygon.vertices::<Real>(true);
+        let width: Real = polygon.width();
+        let vertex = polygon.sides().to_usize().unwrap() / 2;
 
         epsilon_error(width - (vertices[vertex][0] - vertices[vertex + 1][0]).abs());
     }
@@ -341,9 +348,9 @@ mod tests {
     #[test]
     fn width_max_odd_minus() {
         let polygon = Polygon::new(u16::MAX - 2);
-        let vertices = Polygonal::<Real, Index>::vertices(&polygon, true);
-        let width = Polygonal::<Real, Index>::width(&polygon);
-        let vertex = Polygonal::<Real, Index>::sides(&polygon).to_usize().unwrap() / 2;
+        let vertices = polygon.vertices::<Real>(true);
+        let width: Real = polygon.width();
+        let vertex = polygon.sides().to_usize().unwrap() / 2;
 
         epsilon_error(width - (vertices[vertex - 1][0] - vertices[vertex][0]).abs());
     }
@@ -351,9 +358,9 @@ mod tests {
     #[test]
     fn width_max_even_minus() {
         let polygon = Polygon::new(u16::MAX - 1);
-        let vertices = Polygonal::<Real, Index>::vertices(&polygon, true);
-        let width = Polygonal::<Real, Index>::width(&polygon);
-        let vertex = Polygonal::<Real, Index>::sides(&polygon).to_usize().unwrap() / 2;
+        let vertices = polygon.vertices::<Real>(true);
+        let width: Real = polygon.width();
+        let vertex = polygon.sides().to_usize().unwrap() / 2;
 
         epsilon_error(width - (vertices[vertex - 1][0] - vertices[vertex][0]).abs());
     }
@@ -364,8 +371,8 @@ mod tests {
         let mut fail = 0;
         for sides in 3 ..= u16::MAX {
             let polygon = Polygon::new(sides);
-            let width = Polygonal::<Real, Index>::width(&polygon);
-            let half_width = Polygonal::<Real, Index>::half_width(&polygon);
+            let width: Real = polygon.width();
+            let half_width: Real = polygon.half_width();
             if half_width - width / 2. <= Real::epsilon() {
                 pass += 1;
             } else {
@@ -381,8 +388,8 @@ mod tests {
         let mut fail = 0;
         for sides in 3 ..= u16::MAX {
             let polygon = Polygon::new(sides);
-            let angle = Polygonal::<Real, Index>::exterior_angle(&polygon);
-            let half_angle = Polygonal::<Real, Index>::half_exterior_angle(&polygon);
+            let angle: Real = polygon.exterior_angle();
+            let half_angle: Real = polygon.half_exterior_angle();
             if half_angle - angle / 2. <= Real::epsilon() {
                 pass += 1;
             } else {
@@ -398,9 +405,9 @@ mod tests {
         let mut fail = 0;
         for sides in 1 ..= u16::MAX / 2 {
             let polygon = Polygon::new(2 * sides + 1);
-            let radius = Polygonal::<Real, Index>::radius(&polygon);
-            let width = Polygonal::<Real, Index>::half_width(&polygon);
-            let middle = Polygonal::<Real, Index>::middle(&polygon);
+            let radius: Real = polygon.radius();
+            let width: Real = polygon.half_width();
+            let middle: Real = polygon.middle();
             if radius - (width * width + middle * middle).sqrt() <= Real::epsilon() {
                 pass += 1;
             } else {

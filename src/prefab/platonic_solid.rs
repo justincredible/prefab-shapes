@@ -71,10 +71,10 @@ impl Polyhedral for PlatonicSolid {
                 let phi = fh * (C::one() + sr5);
                 let pentagon = Polygon::new(5);
                 // Alternative radius and middle calculations.
-                let pent_radius = fh / Polygonal::<C, u8>::half_exterior_angle(&pentagon).sin();
-                let pent_center = Polygonal::<C, u8>::perpendicular_bisector(&pentagon);
-                let pent_width = Polygonal::<C, u8>::half_width(&pentagon);
-                let pent_middle = pent_radius * Polygonal::<C, u8>::exterior_angle(&pentagon).cos();
+                let pent_radius = fh / pentagon.half_exterior_angle::<C>().sin();
+                let pent_center: C = pentagon.perpendicular_bisector();
+                let pent_width = pentagon.half_width();
+                let pent_middle = pent_radius * pentagon.exterior_angle::<C>().cos();
                 let agon_radius = phi * pent_radius;
                 // Specific calculation for phi * pent_center to control error.
                 let fq = cast::<_, C>(0.25).unwrap();
@@ -113,10 +113,10 @@ impl Polyhedral for PlatonicSolid {
                 let f0 = zero();
                 let fh = cast::<_, C>(0.5).unwrap();
                 let pentagon = Polygon::new(5);
-                let pent_radius = Polygonal::<C, u8>::radius(&pentagon);
-                let pent_center = Polygonal::<C, u8>::perpendicular_bisector(&pentagon);
-                let pent_width = Polygonal::<C, u8>::half_width(&pentagon);
-                let pent_middle = Polygonal::<C, u8>::middle(&pentagon);
+                let pent_radius = pentagon.radius();
+                let pent_center = pentagon.perpendicular_bisector();
+                let pent_width: C = pentagon.half_width();
+                let pent_middle: C = pentagon.middle();
                 let apex = (pent_width / fh - fh) * pent_radius;
 
                 vec![
