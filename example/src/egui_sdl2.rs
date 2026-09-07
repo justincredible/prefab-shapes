@@ -102,13 +102,14 @@ pub fn process_event(event: Event, raw_input: &mut egui::RawInput, state: &mut s
                     _ => (),
                 },
                 Keycode::G => match state.shape {
-                    0 | 10 ..= 11 => {
+                    0 | 10 ..= 13 => {
                         state.sides = 3;
                         state.reset_polygon = true;
                         state.shape = 5;
                     },
                     1 ..= 5 => state.shape = 6,
-                    6 ..= 9 => state.shape = 0,
+                    6 ..= 9 => state.shape = 14,
+                    14 => state.shape = 0,
                     _ => (),
                 },
                 Keycode::R => state.rotating = !state.rotating,
@@ -272,12 +273,13 @@ pub fn run_ui(ctx: &egui::Context, raw_input: egui::RawInput, state: &mut super:
                         );
                     if ui.button(group_layout).clicked() {
                         match state.shape {
-                            0 => {
+                            0 | 10 ..= 13 => {
                                 state.sides = 3;
                                 state.reset_polygon = true;
                                 state.shape = 5;
                             },
                             1 ..= 5 => state.shape = 6,
+                            6 ..= 9 => state.shape = 14,
                             _ => state.shape = 0,
                         }
                     }
@@ -328,6 +330,16 @@ pub fn run_ui(ctx: &egui::Context, raw_input: egui::RawInput, state: &mut super:
                                         ui.selectable_value(&mut state.shape, 7, "Great Dodecahedron");
                                         ui.selectable_value(&mut state.shape, 8, "Great Stellated Dodecahedron");
                                         ui.selectable_value(&mut state.shape, 9, "Great Icosahedron");
+                                    });
+                            });
+                        },
+                        14 => {
+                            ui.label("Archimedean Solid");
+                            ui.horizontal(|ui| {
+                                ui.add_space(4. * SPACER);
+                                egui::ComboBox::from_id_salt(0)
+                                    .show_ui(ui, |ui| {
+                                        ui.selectable_value(&mut state.shape, 14, "Truncated Tetrahedron");
                                     });
                             });
                         },

@@ -5,6 +5,7 @@ use glow::*;
 use sdl2::image::LoadSurface;
 use sdl2::surface::Surface;
 
+use prefab_shapes::archimedean_solid::ArchimedeanSolid;
 use prefab_shapes::kepler_poinsot::KpPolyhedron;
 use prefab_shapes::platonic_solid::PlatonicSolid;
 use prefab_shapes::polygon::Polygon;
@@ -78,6 +79,7 @@ fn main() -> Result<(), ShapingError> {
         Shape::new(&gl, Wedge::new(state.sides).shape(config)?),
         Shape::new(&gl, Prism::new(state.sides, false).shape(config)?),
         Shape::new(&gl, Prism::new(state.sides, true).shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::TruncatedTetrahedron.shape(config)?),
     ];
 
     let rh_cross = config.orientation.is_ccw() && config.orientation.is_right()
@@ -146,6 +148,8 @@ fn main() -> Result<(), ShapingError> {
             0.75 * f32::sin(consts::TAU / sides) / f32::cos(consts::PI / sides)
         } else if state.shape == 4 || state.shape == 8 {
             0.7
+        } else if state.shape == 14 {
+            0.8
         } else {
             1.0
         };
