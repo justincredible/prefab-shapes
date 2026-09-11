@@ -80,6 +80,7 @@ fn main() -> Result<(), ShapingError> {
         Shape::new(&gl, Prism::new(state.sides, false).shape(config)?),
         Shape::new(&gl, Prism::new(state.sides, true).shape(config)?),
         Shape::new(&gl, ArchimedeanSolid::TruncatedTetrahedron.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::Cuboctahedron.shape(config)?),
     ];
 
     let rh_cross = config.orientation.is_ccw() && config.orientation.is_right()
