@@ -10,6 +10,7 @@ use crate::prefab::{
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ArchimedeanSolid {
     TruncatedTetrahedron,
+    Cuboctahedron,
 }
 
 impl Polyhedral for ArchimedeanSolid {
@@ -49,6 +50,25 @@ impl Polyhedral for ArchimedeanSolid {
                     [fh, upper, tri_center],
                 ]
             },
+            Self::Cuboctahedron => {
+                let f0 = zero();
+                let srh = C::FRAC_1_SQRT_2();
+
+                vec![
+                    [f0, srh, srh],
+                    [-srh, f0, srh],
+                    [srh, f0, srh],
+                    [f0, -srh, srh],
+                    [-srh, srh, f0],
+                    [srh, srh, f0],
+                    [-srh, -srh, f0],
+                    [srh, -srh, f0],
+                    [f0, srh, -srh],
+                    [-srh, f0, -srh],
+                    [srh, f0, -srh],
+                    [f0, -srh, -srh],
+                ]
+            },
         }
     }
 
@@ -60,12 +80,18 @@ impl Polyhedral for ArchimedeanSolid {
                 [0, 1, 9], [2, 4, 10], [3, 5, 11],
                 [6, 10, 11], [7, 9, 11], [8, 9, 10],
             ].iter().map(Into::into).collect(),
+            Self::Cuboctahedron => [
+                [1, 2, 4, 5], [0, 3, 4, 6], [0, 3, 5, 7], [1, 2, 6, 7],
+                [0, 1, 8, 9], [0, 2, 8, 10], [1, 3, 9, 11], [2, 3, 10, 11],
+                [4, 5, 9, 10], [4, 6, 8, 11], [5, 7, 8, 11], [6, 7, 9, 10],
+            ].iter().map(Into::into).collect(),
         }
     }
 
     fn vertices_per_face(&self) -> Vec<usize> {
         match self {
             Self::TruncatedTetrahedron => vec![3, 6],
+            Self::Cuboctahedron => vec![3, 4],
         }
     }
 }
@@ -97,6 +123,30 @@ mod tests {
     #[test]
     fn truncated_tetrahedron_edges() {
         let solid = ArchimedeanSolid::TruncatedTetrahedron;
+        let shape = make_shape(solid);
+        let vertices = shape.vertices();
+
+        for i in 0..solid.vertex_count() {
+            for j in solid.edges()[i].iter().map(Clone::clone).filter(|&x| x > i) {
+                distance_neighbour(1., vertices, i, j);
+            }
+        }
+    }
+
+    #[test]
+    fn cuboctahedron_vertices() {
+        let solid = ArchimedeanSolid::Cuboctahedron;
+        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn cuboctahedron_centered() {
+        equidistant(make_shape(ArchimedeanSolid::Cuboctahedron).vertices());
+    }
+
+    #[test]
+    fn cuboctahedron_edges() {
+        let solid = ArchimedeanSolid::Cuboctahedron;
         let shape = make_shape(solid);
         let vertices = shape.vertices();
 
