@@ -78,6 +78,7 @@ pub fn process_event(event: Event, raw_input: &mut egui::RawInput, state: &mut s
                     _ => (),
                 },
                 Keycode::Left => match state.shape {
+                    18 => state.shape = 17,
                     17 => state.shape = 16,
                     16 => state.shape = 15,
                     15 => state.shape = 14,
@@ -105,6 +106,7 @@ pub fn process_event(event: Event, raw_input: &mut egui::RawInput, state: &mut s
                     14 => state.shape = 15,
                     15 => state.shape = 16,
                     16 => state.shape = 17,
+                    17 => state.shape = 18,
                     _ => (),
                 },
                 Keycode::G => match state.shape {
@@ -115,7 +117,7 @@ pub fn process_event(event: Event, raw_input: &mut egui::RawInput, state: &mut s
                     },
                     1 ..= 5 => state.shape = 6,
                     6 ..= 9 => state.shape = 14,
-                    14 ..= 17 => state.shape = 0,
+                    14 ..= 18 => state.shape = 0,
                     _ => (),
                 },
                 Keycode::R => state.rotating = !state.rotating,
@@ -286,7 +288,7 @@ pub fn run_ui(ctx: &egui::Context, raw_input: egui::RawInput, state: &mut super:
                             },
                             1 ..= 5 => state.shape = 6,
                             6 ..= 9 => state.shape = 14,
-                            14 ..= 17 => state.shape = 0,
+                            14 ..= 18 => state.shape = 0,
                             _ => (),
                         }
                     }
@@ -340,7 +342,7 @@ pub fn run_ui(ctx: &egui::Context, raw_input: egui::RawInput, state: &mut super:
                                     });
                             });
                         },
-                        14 ..= 17 => {
+                        14 ..= 18 => {
                             ui.label("Archimedean Solid");
                             ui.horizontal(|ui| {
                                 ui.add_space(4. * SPACER);
@@ -350,6 +352,7 @@ pub fn run_ui(ctx: &egui::Context, raw_input: egui::RawInput, state: &mut super:
                                         ui.selectable_value(&mut state.shape, 15, "Cuboctahedron");
                                         ui.selectable_value(&mut state.shape, 16, "Truncated Hexahedron");
                                         ui.selectable_value(&mut state.shape, 17, "Truncated Octahedron");
+                                        ui.selectable_value(&mut state.shape, 18, "Rhombicuboctahedron");
                                     });
                             });
                         },
