@@ -12,6 +12,7 @@ pub enum ArchimedeanSolid {
     TruncatedTetrahedron,
     Cuboctahedron,
     TruncatedHexahedron,
+    TruncatedOctahedron,
 }
 
 impl Polyhedral for ArchimedeanSolid {
@@ -101,6 +102,38 @@ impl Polyhedral for ArchimedeanSolid {
                     [fh, -far, -far],
                 ]
             },
+            Self::TruncatedOctahedron => {
+                let f0 = zero();
+                let srh = C::FRAC_1_SQRT_2();
+                let sr2 = C::SQRT_2();
+
+                vec![
+                    [f0, srh, sr2],
+                    [-srh, f0, sr2],
+                    [srh, f0, sr2],
+                    [f0, -srh, sr2],
+                    [f0, sr2, srh],
+                    [-sr2, f0, srh],
+                    [sr2, f0, srh],
+                    [f0, -sr2, srh],
+                    [-srh, sr2, f0],
+                    [srh, sr2, f0],
+                    [-sr2, srh, f0],
+                    [sr2, srh, f0],
+                    [-sr2, -srh, f0],
+                    [sr2, -srh, f0],
+                    [-srh, -sr2, f0],
+                    [srh, -sr2, f0],
+                    [f0, sr2, -srh],
+                    [-sr2, f0, -srh],
+                    [sr2, f0, -srh],
+                    [f0, -sr2, -srh],
+                    [f0, srh, -sr2],
+                    [-srh, f0, -sr2],
+                    [srh, f0, -sr2],
+                    [f0, -srh, -sr2],
+                ]
+            },
         }
     }
 
@@ -125,6 +158,14 @@ impl Polyhedral for ArchimedeanSolid {
                 [12, 17, 18], [13, 16, 19], [12, 16, 20], [13, 17, 21],
                 [14, 18, 22], [15, 19, 23], [14, 20, 23], [15, 21, 22],
             ].iter().map(Into::into).collect(),
+            Self::TruncatedOctahedron => [
+                [1, 2, 4], [0, 3, 5], [0, 3, 6], [1, 2, 7],
+                [0, 8, 9], [1, 10, 12], [2, 11, 13], [3, 14, 15],
+                [4, 10, 16], [4, 11, 16], [5, 8, 17], [6, 9, 18],
+                [5, 14, 17], [6, 15, 18], [7, 12, 19], [7, 13, 19],
+                [8, 9, 20], [10, 12, 21], [11, 13, 22], [14, 15, 23],
+                [16, 21, 22], [17, 20, 23], [18, 20, 23], [19, 21, 22],
+            ].iter().map(Into::into).collect(),
         }
     }
 
@@ -133,6 +174,7 @@ impl Polyhedral for ArchimedeanSolid {
             Self::TruncatedTetrahedron => vec![3, 6],
             Self::Cuboctahedron => vec![3, 4],
             Self::TruncatedHexahedron => vec![3, 8],
+            Self::TruncatedOctahedron => vec![4, 6],
         }
     }
 }
@@ -212,6 +254,30 @@ mod tests {
     #[test]
     fn truncated_hexahedron_edges() {
         let solid = ArchimedeanSolid::TruncatedHexahedron;
+        let shape = make_shape(solid);
+        let vertices = shape.vertices();
+
+        for i in 0..solid.vertex_count() {
+            for j in solid.edges()[i].iter().map(Clone::clone).filter(|&x| x > i) {
+                distance_neighbour(1., vertices, i, j);
+            }
+        }
+    }
+
+    #[test]
+    fn truncated_octahedron_vertices() {
+        let solid = ArchimedeanSolid::TruncatedOctahedron;
+        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn truncated_octahedron_centered() {
+        equidistant(make_shape(ArchimedeanSolid::TruncatedOctahedron).vertices());
+    }
+
+    #[test]
+    fn truncated_octahedron_edges() {
+        let solid = ArchimedeanSolid::TruncatedOctahedron;
         let shape = make_shape(solid);
         let vertices = shape.vertices();
 
