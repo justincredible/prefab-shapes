@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use num_traits::{cast, Float, FloatConst, NumCast, one, Unsigned, zero};
 
 use crate::shapes::{Configuration, Shape, Shaper, ShapingError};
-use super::linear_algebra::oriented_plane;
+use super::linear_algebra::{is_planar, oriented_plane};
 
 /// Represents a regular polyhedron with optional tessellation.
 pub(super) trait Polyhedral {
@@ -44,7 +44,10 @@ pub(super) fn platonic_solid(solid: &(impl Polyhedral + ?Sized)) -> HashSet<Vec<
         }
     }
 
-    faces
+    let vertices = solid.vertices::<f64>();
+    faces.into_iter()
+        .filter(|face| is_planar(&vertices, face))
+        .collect()
 }
 
 /// Recursive helper function which finds a vertex's face via DFS and adds it to the result set.

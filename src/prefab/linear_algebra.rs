@@ -59,7 +59,7 @@ where C: Float
 pub(super) fn magnitude_squared<C>(vertex: [C; 3]) -> C
 where C: Float
 {
-    vertex[0] * vertex[0] + vertex[1] * vertex[1] + vertex[2] * vertex[2]
+    dot(vertex, vertex)
 }
 
 /// Rotates a vector around the Z axis.
@@ -71,4 +71,48 @@ where C: Float
 
     vertex[0] = angle.cos() * old_x - angle.sin() * old_y;
     vertex[1] = angle.sin() * old_x + angle.cos() * old_y;
+}
+
+pub(super) fn vector<C>(from: [C; 3], to: [C; 3]) -> [C; 3]
+where C: Float
+{
+    [to[0] - from[0], to[1] - from[1], to[2] - from[2]]
+}
+
+/// Returns the dot product of two vectors.
+pub(super) fn dot<C>(first: [C; 3], second: [C; 3]) -> C
+where C: Float
+{
+    first[0] * second[0] + first[1] * second[1] + first[2] * second[2]
+}
+
+/// Returns the right-hand cross product of two vectors.
+pub(super) fn cross<C>(left: [C; 3], right: [C; 3]) -> [C; 3]
+where C: Float
+{
+    [
+        left[1] * right[2] - left[2] * right[1],
+        left[2] * right[0] - left[0] * right[2],
+        left[0] * right[1] - left[1] * right[0],
+    ]
+}
+
+/// Tests if a subset of vertices is planar.
+pub(super) fn is_planar<C>(vertices: &[[C; 3]], indices: &[usize]) -> bool
+where C: Float
+{
+    let normal = cross(
+        vector(vertices[indices[0]], vertices[indices[1]]),
+        vector(vertices[indices[0]], vertices[indices[indices.len() - 1]]),
+    );
+
+    for i in indices {
+        for j in indices.iter().filter(|&j| j > i) {
+            if dot(normal, vector(vertices[*i], vertices[*j])) > C::epsilon() {
+                return false;
+            }
+        }
+    }
+
+    true
 }
