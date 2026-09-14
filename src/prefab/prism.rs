@@ -64,7 +64,7 @@ where
         for vertex in &mut vertices {
             vertex[2] -= half_height;
             if self.anti {
-                rotation_z(vertex, half_angle);
+                *vertex = rotation_z(*vertex, half_angle);
             }
         }
         for mut vertex in self.vertices(left_right) {

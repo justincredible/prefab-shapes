@@ -62,15 +62,37 @@ where C: Float
     dot(vertex, vertex)
 }
 
-/// Rotates a vector around the Z axis.
-pub(super) fn rotation_z<C>(vertex: &mut [C; 3], angle: C)
+/// Rotates a vector around the X axis.
+pub(super) fn rotation_x<C>(vertex: [C; 3], angle: C) -> [C; 3]
 where C: Float
 {
-    let old_x = vertex[0];
-    let old_y = vertex[1];
+    [
+        vertex[0],
+        angle.cos() * vertex[1] - angle.sin() * vertex[2],
+        angle.sin() * vertex[1] + angle.cos() * vertex[2],
+    ]
+}
 
-    vertex[0] = angle.cos() * old_x - angle.sin() * old_y;
-    vertex[1] = angle.sin() * old_x + angle.cos() * old_y;
+/// Rotates a vector around the Y axis.
+pub(super) fn rotation_y<C>(vertex: [C; 3], angle: C) -> [C; 3]
+where C: Float
+{
+    [
+        angle.sin() * vertex[2] + angle.cos() * vertex[0],
+        vertex[1],
+        angle.cos() * vertex[2] - angle.sin() * vertex[0],
+    ]
+}
+
+/// Rotates a vector around the Z axis.
+pub(super) fn rotation_z<C>(vertex: [C; 3], angle: C) -> [C; 3]
+where C: Float
+{
+    [
+        angle.cos() * vertex[0] - angle.sin() * vertex[1],
+        angle.sin() * vertex[0] + angle.cos() * vertex[1],
+        vertex[2],
+    ]
 }
 
 pub(super) fn vector<C>(from: [C; 3], to: [C; 3]) -> [C; 3]
