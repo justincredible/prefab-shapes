@@ -1,10 +1,13 @@
 use num_traits::{cast, Float, FloatConst, zero};
 
 use crate::prefab::{
+    linear_algebra::{rotation_x, rotation_y, rotation_z},
     polygon::Polygon,
     polygonal::Polygonal,
     polyhedral::Polyhedral,
 };
+
+const TRIBONACCI: f64 = 1.839_286_755_214_161_1f64;
 
 /// All possible Archimedean solids.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -15,6 +18,8 @@ pub enum ArchimedeanSolid {
     TruncatedOctahedron,
     Rhombicuboctahedron,
     TruncatedCuboctahedron,
+    SnubCuboctahedronCw,
+    SnubCuboctahedronCcw,
 }
 
 impl Polyhedral for ArchimedeanSolid {
@@ -223,6 +228,92 @@ impl Polyhedral for ArchimedeanSolid {
                     [fh, -near, -far],
                 ]
             },
+            Self::SnubCuboctahedronCw => {
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f3 = f2 + f1;
+                let f4 = f2 + f2;
+                let f6 = f4 + f2;
+                let f16 = f4 * f4;
+                let f26 = cast::<_, C>(26.).unwrap();
+                let fh = cast::<_, C>(0.5).unwrap();
+                let sr33 = cast::<_, C>(33.).unwrap().sqrt();
+                let t = cast::<_, C>(TRIBONACCI).unwrap();
+                let b = (f26 + f6 * sr33).cbrt();
+                let a = ((f4 - f16 / b + f2 * b) / f3).sqrt();
+                let far = t / a;
+                let angle = ((t - f1) / (t + f1)).atan();
+
+                vec![
+                    rotation_z([-fh, fh, far], -angle),
+                    rotation_z([fh, fh, far], -angle),
+                    rotation_z([-fh, -fh, far], -angle),
+                    rotation_z([fh, -fh, far], -angle),
+                    rotation_y([-fh, far, fh], -angle),
+                    rotation_y([fh, far, fh], -angle),
+                    rotation_x([-far, fh, fh], angle),
+                    rotation_x([far, fh, fh], -angle),
+                    rotation_x([-far, -fh, fh], angle),
+                    rotation_x([far, -fh, fh], -angle),
+                    rotation_y([-fh, -far, fh], angle),
+                    rotation_y([fh, -far, fh], angle),
+                    rotation_y([-fh, far, -fh], -angle),
+                    rotation_y([fh, far, -fh], -angle),
+                    rotation_x([-far, fh, -fh], angle),
+                    rotation_x([far, fh, -fh], -angle),
+                    rotation_x([-far, -fh, -fh], angle),
+                    rotation_x([far, -fh, -fh], -angle),
+                    rotation_y([-fh, -far, -fh], angle),
+                    rotation_y([fh, -far, -fh], angle),
+                    rotation_z([-fh, fh, -far], angle),
+                    rotation_z([fh, fh, -far], angle),
+                    rotation_z([-fh, -fh, -far], angle),
+                    rotation_z([fh, -fh, -far], angle),
+                ]
+            },
+            Self::SnubCuboctahedronCcw => {
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f3 = f2 + f1;
+                let f4 = f2 + f2;
+                let f6 = f4 + f2;
+                let f16 = f4 * f4;
+                let f26 = cast::<_, C>(26.).unwrap();
+                let fh = cast::<_, C>(0.5).unwrap();
+                let sr33 = cast::<_, C>(33.).unwrap().sqrt();
+                let t = cast::<_, C>(TRIBONACCI).unwrap();
+                let b = (f26 + f6 * sr33).cbrt();
+                let a = ((f4 - f16 / b + f2 * b) / f3).sqrt();
+                let far = t / a;
+                let angle = ((t - f1) / (t + f1)).atan();
+
+                vec![
+                    rotation_z([-fh, fh, far], angle),
+                    rotation_z([fh, fh, far], angle),
+                    rotation_z([-fh, -fh, far], angle),
+                    rotation_z([fh, -fh, far], angle),
+                    rotation_y([-fh, far, fh], angle),
+                    rotation_y([fh, far, fh], angle),
+                    rotation_x([-far, fh, fh], -angle),
+                    rotation_x([far, fh, fh], angle),
+                    rotation_x([-far, -fh, fh], -angle),
+                    rotation_x([far, -fh, fh], angle),
+                    rotation_y([-fh, -far, fh], -angle),
+                    rotation_y([fh, -far, fh], -angle),
+                    rotation_y([-fh, far, -fh], angle),
+                    rotation_y([fh, far, -fh], angle),
+                    rotation_x([-far, fh, -fh], -angle),
+                    rotation_x([far, fh, -fh], angle),
+                    rotation_x([-far, -fh, -fh], -angle),
+                    rotation_x([far, -fh, -fh], angle),
+                    rotation_y([-fh, -far, -fh], -angle),
+                    rotation_y([fh, -far, -fh], -angle),
+                    rotation_z([-fh, fh, -far], -angle),
+                    rotation_z([fh, fh, -far], -angle),
+                    rotation_z([-fh, -fh, -far], -angle),
+                    rotation_z([fh, -fh, -far], -angle),
+                ]
+            },
         }
     }
 
@@ -277,6 +368,22 @@ impl Polyhedral for ArchimedeanSolid {
                 [32, 41, 42], [33, 40, 43], [34, 40, 44], [35, 41, 45],
                 [36, 42, 46], [37, 43, 47], [38, 44, 47], [39, 45, 46],
             ].iter().map(Into::into).collect(),
+            Self::SnubCuboctahedronCw => [
+                [1, 2, 4, 5, 6], [0, 3, 5, 7, 9], [0, 3, 6, 8, 10], [1, 2, 9, 10, 11],
+                [0, 5, 6, 12, 14], [0, 1, 4, 7, 13], [0, 2, 4, 8, 14], [1, 5, 9, 13, 15],
+                [2, 6, 10, 16, 18], [1, 3, 7, 11, 17], [2, 3, 8, 11, 18], [3, 9, 10, 17, 19],
+                [4, 13, 14, 20, 21], [5, 7, 12, 15, 21], [4, 6, 12, 16, 20], [7, 13, 17, 21, 23],
+                [8, 14, 18, 20, 22], [9, 11, 15, 19, 23], [8, 10, 16, 19, 22], [11, 17, 18, 22, 23],
+                [12, 14, 16, 21, 22], [12, 13, 15, 20, 23], [16, 18, 19, 20, 23], [15, 17, 19, 21, 22],
+            ].iter().map(Into::into).collect(),
+            Self::SnubCuboctahedronCcw => [
+                [1, 2, 4, 6, 8], [0, 3, 4, 5, 7], [0, 3, 8, 10, 11], [1, 2, 7, 9, 11],
+                [0, 1, 5, 6, 12], [1, 4, 7, 13, 15], [0, 4, 8, 12, 14], [1, 3, 5, 9, 15],
+                [0, 2, 6, 10, 16], [3, 7, 11, 17, 19], [2, 8, 11, 16, 18], [2, 3, 9, 10, 19],
+                [4, 6, 13, 14, 20], [5, 12, 15, 20, 21], [6, 12, 16, 20, 22], [5, 7, 13, 17, 21],
+                [8, 10, 14, 18, 22], [9, 15, 19, 21, 23], [10, 16, 19, 22, 23], [9, 11, 17, 18, 23],
+                [12, 13, 14, 21, 22], [13, 15, 17, 20, 23], [14, 16, 18, 20, 23], [17, 18, 19, 21, 22],
+            ].iter().map(Into::into).collect(),
         }
     }
 
@@ -288,6 +395,8 @@ impl Polyhedral for ArchimedeanSolid {
             Self::TruncatedOctahedron => vec![4, 6],
             Self::Rhombicuboctahedron => vec![3, 4],
             Self::TruncatedCuboctahedron => vec![4, 6, 8],
+            Self::SnubCuboctahedronCw => vec![3, 4],
+            Self::SnubCuboctahedronCcw => vec![3, 4],
         }
     }
 }
@@ -439,6 +548,54 @@ mod tests {
     #[test]
     fn truncated_cuboctahedron_edges() {
         let solid = ArchimedeanSolid::TruncatedCuboctahedron;
+        let shape = make_shape(solid);
+        let vertices = shape.vertices();
+
+        for i in 0..solid.vertex_count() {
+            for j in solid.edges()[i].iter().map(Clone::clone).filter(|&x| x > i) {
+                distance_neighbour(1., vertices, i, j);
+            }
+        }
+    }
+
+    #[test]
+    fn snub_cuboctahedron_cw_vertices() {
+        let solid = ArchimedeanSolid::SnubCuboctahedronCw;
+        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn snub_cuboctahedron_cw_centered() {
+        equidistant(make_shape(ArchimedeanSolid::SnubCuboctahedronCw).vertices());
+    }
+
+    #[test]
+    fn snub_cuboctahedron_cw_edges() {
+        let solid = ArchimedeanSolid::SnubCuboctahedronCw;
+        let shape = make_shape(solid);
+        let vertices = shape.vertices();
+
+        for i in 0..solid.vertex_count() {
+            for j in solid.edges()[i].iter().map(Clone::clone).filter(|&x| x > i) {
+                distance_neighbour(1., vertices, i, j);
+            }
+        }
+    }
+
+    #[test]
+    fn snub_cuboctahedron_ccw_vertices() {
+        let solid = ArchimedeanSolid::SnubCuboctahedronCcw;
+        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn snub_cuboctahedron_ccw_centered() {
+        equidistant(make_shape(ArchimedeanSolid::SnubCuboctahedronCcw).vertices());
+    }
+
+    #[test]
+    fn snub_cuboctahedron_ccw_edges() {
+        let solid = ArchimedeanSolid::SnubCuboctahedronCcw;
         let shape = make_shape(solid);
         let vertices = shape.vertices();
 
