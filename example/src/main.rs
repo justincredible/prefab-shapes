@@ -85,6 +85,8 @@ fn main() -> Result<(), ShapingError> {
         Shape::new(&gl, ArchimedeanSolid::TruncatedOctahedron.shape(config)?),
         Shape::new(&gl, ArchimedeanSolid::Rhombicuboctahedron.shape(config)?),
         Shape::new(&gl, ArchimedeanSolid::TruncatedCuboctahedron.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::SnubCuboctahedronCw.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::SnubCuboctahedronCcw.shape(config)?),
     ];
 
     let rh_cross = config.orientation.is_ccw() && config.orientation.is_right()
@@ -145,24 +147,21 @@ fn main() -> Result<(), ShapingError> {
             state.rotation *= state.rotation_delta;
         }
 
-        let scale = Vec3::ONE * if state.shape == 0 || state.shape == 10 || state.shape == 11 {
-            let sides = state.sides as f32;
-            f32::sin(consts::TAU / sides) / f32::cos(consts::PI / sides)
-        } else if state.shape == 12 || state.shape == 13 {
-            let sides = state.sides as f32;
-            0.75 * f32::sin(consts::TAU / sides) / f32::cos(consts::PI / sides)
-        } else if state.shape == 19 {
-            0.4
-        } else if state.shape == 16 {
-            0.55
-        } else if state.shape == 17 {
-            0.6
-        } else if state.shape == 4 || state.shape == 8 || state.shape == 18 {
-            0.7
-        } else if state.shape == 14 {
-            0.8
-        } else {
-            1.0
+        let scale = Vec3::ONE * match state.shape {
+            0 | 10 | 11 => {
+                let sides = state.sides as f32;
+                f32::sin(consts::TAU / sides) / f32::cos(consts::PI / sides)
+            },
+            12 | 13 => {
+                let sides = state.sides as f32;
+                0.75 * f32::sin(consts::TAU / sides) / f32::cos(consts::PI / sides)
+            },
+            19 => 0.4,
+            16 => 0.55,
+            17 => 0.6,
+            4 | 8 | 18 | 20 | 21 => 0.7,
+            14 => 0.8,
+            _ => 1.0,
         };
 
         let matrix = Mat4::from_scale_rotation_translation(scale, state.rotation.normalize(), Vec3::ZERO);
