@@ -20,6 +20,7 @@ pub enum ArchimedeanSolid {
     TruncatedCuboctahedron,
     SnubCuboctahedronCw,
     SnubCuboctahedronCcw,
+    Icosidodecahedron,
 }
 
 impl Polyhedral for ArchimedeanSolid {
@@ -314,6 +315,55 @@ impl Polyhedral for ArchimedeanSolid {
                     rotation_z([fh, -fh, -far], -angle),
                 ]
             },
+            Self::Icosidodecahedron => {
+                let f0 = zero();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f5 = f2 * f2 + f1;
+                let fh = f1 / f2;
+                let sr5 = f5.sqrt();
+                let phi = fh * (f1 + sr5);
+                let pentagon = Polygon::new(5);
+                let pent_radius: C = pentagon.radius();
+                let pent_center: C = pentagon.perpendicular_bisector();
+                let pent_middle: C = pentagon.middle();
+                let pent_width: C = pentagon.half_width();
+                let dec_steep = (C::PI() * f2 / f5).sin();
+                let dec_center = dec_steep + (C::PI() / f5).sin();
+
+                vec![
+                    [f0, pent_radius, f2 * pent_center],
+                    [-pent_width, pent_middle, f2 * pent_center],
+                    [pent_width, pent_middle, f2 * pent_center],
+                    [-fh, -pent_center, f2 * pent_center],
+                    [fh, -pent_center, f2 * pent_center],
+                    [-pent_width, phi * pent_center, f2 * (pent_center - pent_middle)],
+                    [pent_width, phi * pent_center, f2 * (pent_center - pent_middle)],
+                    [-phi * pent_width, -phi * pent_middle, f2 * (pent_center - pent_middle)],
+                    [phi * pent_width, -phi * pent_middle, f2 * (pent_center - pent_middle)],
+                    [f0, -phi * pent_radius, f2 * (pent_center - pent_middle)],
+                    [-fh, dec_center, f0],
+                    [fh, dec_center, f0],
+                    [-phi * pent_width, dec_steep, f0],
+                    [phi * pent_width, dec_steep, f0],
+                    [-phi, f0, f0],
+                    [phi, f0, f0],
+                    [-phi * pent_width, -dec_steep, f0],
+                    [phi * pent_width, -dec_steep, f0],
+                    [-fh, -dec_center, f0],
+                    [fh, -dec_center, f0],
+                    [f0, phi * pent_radius, -f2 * (pent_center - pent_middle)],
+                    [-phi * pent_width, phi * pent_middle, -f2 * (pent_center - pent_middle)],
+                    [phi * pent_width, phi * pent_middle, -f2 * (pent_center - pent_middle)],
+                    [-pent_width, -phi * pent_center, -f2 * (pent_center - pent_middle)],
+                    [pent_width, -phi * pent_center, -f2 * (pent_center - pent_middle)],
+                    [-fh, pent_center, -f2 * pent_center],
+                    [fh, pent_center, -f2 * pent_center],
+                    [-pent_width, -pent_middle, -f2 * pent_center],
+                    [pent_width, -pent_middle, -f2 * pent_center],
+                    [f0, -pent_radius, -f2 * pent_center],
+                ]
+            },
         }
     }
 
@@ -384,6 +434,14 @@ impl Polyhedral for ArchimedeanSolid {
                 [8, 10, 14, 18, 22], [9, 15, 19, 21, 23], [10, 16, 19, 22, 23], [9, 11, 17, 18, 23],
                 [12, 13, 14, 21, 22], [13, 15, 17, 20, 23], [14, 16, 18, 20, 23], [17, 18, 19, 21, 22],
             ].iter().map(Into::into).collect(),
+            Self::Icosidodecahedron => [
+                [1, 2, 5, 6], [0, 3, 5, 7], [0, 4, 6, 8], [1, 4, 7, 9], [2, 3, 8, 9],
+                [0, 1, 10, 12], [0, 2, 11, 13], [1, 3, 14, 16], [2, 4, 15, 17], [3, 4, 18, 19],
+                [5, 11, 12, 20], [6, 10, 13, 20], [5, 10, 14, 21], [6, 11, 15, 22], [7, 12, 16, 21],
+                [8, 13, 17, 22], [7, 14, 18, 23], [8, 15, 19, 24], [9, 16, 19, 23], [9, 17, 18, 24],
+                [10, 11, 25, 26], [12, 14, 25, 27], [13, 15, 26, 28], [16, 18, 27, 29], [17, 19, 28, 29],
+                [20, 21, 26, 27], [20, 22, 25, 28], [21, 23, 25, 29], [22, 24, 26, 29], [23, 24, 27, 28],
+            ].iter().map(Into::into).collect(),
         }
     }
 
@@ -397,6 +455,7 @@ impl Polyhedral for ArchimedeanSolid {
             Self::TruncatedCuboctahedron => vec![4, 6, 8],
             Self::SnubCuboctahedronCw => vec![3, 4],
             Self::SnubCuboctahedronCcw => vec![3, 4],
+            Self::Icosidodecahedron => vec![3, 5],
         }
     }
 }
@@ -596,6 +655,30 @@ mod tests {
     #[test]
     fn snub_cuboctahedron_ccw_edges() {
         let solid = ArchimedeanSolid::SnubCuboctahedronCcw;
+        let shape = make_shape(solid);
+        let vertices = shape.vertices();
+
+        for i in 0..solid.vertex_count() {
+            for j in solid.edges()[i].iter().map(Clone::clone).filter(|&x| x > i) {
+                distance_neighbour(1., vertices, i, j);
+            }
+        }
+    }
+
+    #[test]
+    fn icosidodecahedron_vertices() {
+        let solid = ArchimedeanSolid::Icosidodecahedron;
+        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn icosidodecahedron_centered() {
+        equidistant(make_shape(ArchimedeanSolid::Icosidodecahedron).vertices());
+    }
+
+    #[test]
+    fn icosidodecahedron_edges() {
+        let solid = ArchimedeanSolid::Icosidodecahedron;
         let shape = make_shape(solid);
         let vertices = shape.vertices();
 
