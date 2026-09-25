@@ -108,33 +108,46 @@ where C: Float
     first[0] * second[0] + first[1] * second[1] + first[2] * second[2]
 }
 
-/// Returns the right-hand cross product of two vectors.
-pub(super) fn cross<C>(left: [C; 3], right: [C; 3]) -> [C; 3]
-where C: Float
-{
-    [
-        left[1] * right[2] - left[2] * right[1],
-        left[2] * right[0] - left[0] * right[2],
-        left[0] * right[1] - left[1] * right[0],
-    ]
-}
-
 /// Tests if a subset of vertices is planar.
-pub(super) fn is_planar<C>(vertices: &[[C; 3]], indices: &[usize]) -> bool
-where C: Float
+pub(super) fn is_coplanar<C>(vertices: &[[C; 3]], indices: &[usize]) -> bool
+where C: Float + std::ops::AddAssign
 {
-    let normal = cross(
-        vector(vertices[indices[0]], vertices[indices[1]]),
-        vector(vertices[indices[0]], vertices[indices[indices.len() - 1]]),
-    );
+    // Obviously.
+    if indices.len() <= 3 { return true; }
 
-    for i in indices {
-        for j in indices.iter().filter(|&j| j > i) {
-            if dot(normal, vector(vertices[*i], vertices[*j])) > C::epsilon() {
-                return false;
-            }
-        }
+    let f0 = C::zero();
+    let mut dot_xx = f0;
+    let mut dot_xy = f0;
+    let mut dot_xz = f0;
+    let mut dot_yy = f0;
+    let mut dot_yz = f0;
+    let mut dot_zz = f0;
+
+    let base = vertices[indices[0]];
+    // V^T * V.
+    for &index in indices.iter().skip(1) {
+        let vector = vector(base, vertices[index]);
+
+        dot_xx += vector[0] * vector[0];
+        dot_xy += vector[0] * vector[1];
+        dot_xz += vector[0] * vector[2];
+        dot_yy += vector[1] * vector[1];
+        dot_yz += vector[1] * vector[2];
+        dot_zz += vector[2] * vector[2];
     }
 
-    true
+    // Characteristic polynomial.
+    let trace = dot_xx + dot_yy + dot_zz;
+    let minor_00 = dot_yy * dot_zz - dot_yz * dot_yz;
+    let minor_01 = dot_xy * dot_zz - dot_xz * dot_yz;
+    let minor_02 = dot_xy * dot_yz - dot_yy * dot_xz;
+    let minor_11 = dot_xx * dot_zz - dot_xz * dot_xz;
+    let minor_22 = dot_xx * dot_yy - dot_xy * dot_xy;
+    let principal = minor_00 + minor_11 + minor_22;
+    let determinant = dot_xx * minor_00 - dot_xy * minor_01 + dot_xz * minor_02;
+
+    // One iteration of Newton-Raphson is sufficient for regular polygons.
+    let least = f0 - determinant / principal;
+
+    least / trace <= C::epsilon()
 }
