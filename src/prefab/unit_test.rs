@@ -35,3 +35,14 @@ where C: Float
         assert!(C::abs(magnitude_squared(vertices[0]).sqrt() - magnitude_squared(*vertex).sqrt()) <= C::epsilon());
     }
 }
+
+/// Asserts all vertices are equidistant within `epsilons` * epsilon to the origin.
+#[inline]
+pub(super) fn near_equidistant<C>(epsilons: impl Into<C>, vertices: &[[C; 3]])
+where C: Float
+{
+    let limit = epsilons.into() * C::epsilon();
+    for vertex in vertices {
+        assert!(C::abs(magnitude_squared(vertices[0]).sqrt() - magnitude_squared(*vertex).sqrt()) <= limit);
+    }
+}

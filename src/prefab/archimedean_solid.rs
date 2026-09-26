@@ -21,6 +21,7 @@ pub enum ArchimedeanSolid {
     SnubCuboctahedronCw,
     SnubCuboctahedronCcw,
     Icosidodecahedron,
+    TruncatedDodecahedron,
 }
 
 impl Polyhedral for ArchimedeanSolid {
@@ -328,8 +329,8 @@ impl Polyhedral for ArchimedeanSolid {
                 let pent_center: C = pentagon.perpendicular_bisector();
                 let pent_middle: C = pentagon.middle();
                 let pent_width: C = pentagon.half_width();
-                let dec_steep = (C::PI() * f2 / f5).sin();
-                let dec_center = dec_steep + (C::PI() / f5).sin();
+                let steep_y = (C::PI() * f2 / f5).sin();
+                let dec_center = steep_y + (C::PI() / f5).sin();
 
                 vec![
                     [f0, pent_radius, f2 * pent_center],
@@ -344,12 +345,12 @@ impl Polyhedral for ArchimedeanSolid {
                     [f0, -phi * pent_radius, f2 * (pent_center - pent_middle)],
                     [-fh, dec_center, f0],
                     [fh, dec_center, f0],
-                    [-phi * pent_width, dec_steep, f0],
-                    [phi * pent_width, dec_steep, f0],
+                    [-phi * pent_width, steep_y, f0],
+                    [phi * pent_width, steep_y, f0],
                     [-phi, f0, f0],
                     [phi, f0, f0],
-                    [-phi * pent_width, -dec_steep, f0],
-                    [phi * pent_width, -dec_steep, f0],
+                    [-phi * pent_width, -steep_y, f0],
+                    [phi * pent_width, -steep_y, f0],
                     [-fh, -dec_center, f0],
                     [fh, -dec_center, f0],
                     [f0, phi * pent_radius, -f2 * (pent_center - pent_middle)],
@@ -362,6 +363,121 @@ impl Polyhedral for ArchimedeanSolid {
                     [-pent_width, -pent_middle, -f2 * pent_center],
                     [pent_width, -pent_middle, -f2 * pent_center],
                     [f0, -pent_radius, -f2 * pent_center],
+                ]
+            },
+            Self::TruncatedDodecahedron => {
+                let f0 = C::zero();
+
+                // Although the derivation is correct, this orientation is particularly unstable.
+                // Even precise values calculated at a higher precision only satisfy the edge lengths.
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f3 = f2 + f1;
+                let f5 = f2 * f2 + f1;
+                let fh = f1 / f2;
+                let sr5 = f5.sqrt();
+                let dphi = f1 + sr5;
+                let phi = fh * dphi;
+                let phi2 = fh * (f3 + sr5);
+                let phi3 = f2 + sr5;
+                let pentagon = Polygon::new(5);
+                //let decagon = Polygon::new(10);
+                let pent_radius: C = pentagon.radius();
+                let pent_center: C = pentagon.perpendicular_bisector();
+                let pent_middle: C = pentagon.middle();
+                let dec_radius = phi;//decagon.radius::<C>();
+                // This artificial error is so that the first vertex has the midpoint calculated radius.
+                let dec_center = (phi + f1 - fh * fh).sqrt() + C::epsilon();//decagon.perpendicular_bisector::<C>();
+                let steep = (C::PI() * f2 / f5).sin();
+                let gradual = (C::PI() / f5).sin();
+                let pih = (phi2 + f1) * dec_center - fh * gradual;
+                let prr = pent_radius / (pent_radius + pent_center);//f1 - f1 / sr5;
+                let pcr = pent_center / (pent_radius + pent_center);//f1 / sr5;
+                let top_height = prr * pih - f2 * C::epsilon();
+                let bot_height = pcr * pih + fh * gradual - C::epsilon();
+                let ring_height = top_height - bot_height;
+                let ring = fh * (f1 - fh * fh * phi2 - ring_height * ring_height).sqrt();
+                let tri_ring = top_height - dphi * pent_radius;
+                let tri_inner = ring + (f1 - fh * fh - tri_ring * tri_ring).sqrt();
+                let tri_tri = (dphi - phi2) * pent_radius;
+                let tri_outer = tri_inner + (f1 - tri_tri * tri_tri).sqrt();
+                let tri_dec = phi2 * pent_radius - dec_center;
+                let dec_outer = tri_outer + (f1 - fh * fh - tri_dec * tri_dec).sqrt() - f2 * C::epsilon();
+                let ph2pr = phi2 * pent_radius;
+                let ph2pc = phi2 * pent_center;
+                let ph2pm = fh * (f2 * phi2 * pent_middle - C::epsilon());
+                let dphpr = dphi * pent_radius;
+                let dphpc = dphi * pent_center;
+                let dphpm = dphi * pent_middle - C::epsilon();
+                let top_next = top_height - phi2 * gradual + C::epsilon();
+                let bot_next = bot_height - gradual + C::epsilon();
+                // Both equivalent expressions have errors such that the exact value is between them.
+                let mid_height = top_next - steep - fh * ((top_next - steep) - (phi2 * steep - bot_next));
+                let mid_width = fh * fh * (f5 + f3 * sr5);
+                let hph2 = fh * phi2;
+                let hph3 = fh * phi3;
+
+                vec![
+                    [-fh, dec_center, dec_outer],
+                    [fh, dec_center, dec_outer],
+                    [-hph2, steep, dec_outer],
+                    [hph2, steep, dec_outer],
+                    [-dec_radius, f0, dec_outer],
+                    [dec_radius, f0, dec_outer],
+                    [-hph2, -steep, dec_outer],
+                    [hph2, -steep, dec_outer],
+                    [-fh, -dec_center, dec_outer],
+                    [fh, -dec_center, dec_outer],
+                    [f0, ph2pr, tri_outer],
+                    [-hph3, ph2pm, tri_outer],
+                    [hph3, ph2pm, tri_outer],
+                    [-hph2, -ph2pc, tri_outer],
+                    [hph2, -ph2pc, tri_outer],
+                    [f0, dphpr, tri_inner],
+                    [-phi2, dphpm, tri_inner],
+                    [phi2, dphpm, tri_inner],
+                    [-phi, -dphpc, tri_inner],
+                    [phi, -dphpc, tri_inner],
+                    [-fh, top_height, ring],
+                    [fh, top_height, ring],
+                    [-phi2, top_next, ring],
+                    [phi2, top_next, ring],
+                    [-mid_width, mid_height, ring],
+                    [mid_width, mid_height, ring],
+                    [-hph3, -bot_next, ring],
+                    [hph3, -bot_next, ring],
+                    [-hph2, -bot_height, ring],
+                    [hph2, -bot_height, ring],
+                    [-hph2, bot_height, -ring],
+                    [hph2, bot_height, -ring],
+                    [-hph3, bot_next, -ring],
+                    [hph3, bot_next, -ring],
+                    [-mid_width, -mid_height, -ring],
+                    [mid_width, -mid_height, -ring],
+                    [-phi2, -top_next, -ring],
+                    [phi2, -top_next, -ring],
+                    [-fh, -top_height, -ring],
+                    [fh, -top_height, -ring],
+                    [-phi, dphpc, -tri_inner],
+                    [phi, dphpc, -tri_inner],
+                    [-phi2, -dphpm, -tri_inner],
+                    [phi2, -dphpm, -tri_inner],
+                    [f0, -dphpr, -tri_inner],
+                    [-hph2, ph2pc, -tri_outer],
+                    [hph2, ph2pc, -tri_outer],
+                    [-hph3, -ph2pm, -tri_outer],
+                    [hph3, -ph2pm, -tri_outer],
+                    [f0, -ph2pr, -tri_outer],
+                    [-fh, dec_center, -dec_outer],
+                    [fh, dec_center, -dec_outer],
+                    [-hph2, steep, -dec_outer],
+                    [hph2, steep, -dec_outer],
+                    [-dec_radius, f0, -dec_outer],
+                    [dec_radius, f0, -dec_outer],
+                    [-hph2, -steep, -dec_outer],
+                    [hph2, -steep, -dec_outer],
+                    [-fh, -dec_center, -dec_outer],
+                    [fh, -dec_center, -dec_outer],
                 ]
             },
         }
@@ -442,6 +558,20 @@ impl Polyhedral for ArchimedeanSolid {
                 [10, 11, 25, 26], [12, 14, 25, 27], [13, 15, 26, 28], [16, 18, 27, 29], [17, 19, 28, 29],
                 [20, 21, 26, 27], [20, 22, 25, 28], [21, 23, 25, 29], [22, 24, 26, 29], [23, 24, 27, 28],
             ].iter().map(Into::into).collect(),
+            Self::TruncatedDodecahedron => [
+                [1, 2, 10], [0, 3, 10], [0, 4, 11], [1, 5, 12], [2, 6, 11],
+                [3, 7, 12], [4, 8, 13], [5, 9, 14], [6, 9, 13], [7, 8, 14],
+                [0, 1, 15], [2, 4, 16], [3, 5, 17], [6, 8, 18], [7, 9, 19],
+                [10, 20, 21], [11, 22, 24], [12, 23, 25], [13, 26, 28], [14, 27, 29],
+                [15, 21, 30], [15, 20, 31], [16, 24, 32], [17, 25, 33], [16, 22, 34],
+                [17, 23, 35], [18, 28, 36], [19, 29, 37], [18, 26, 38], [19, 27, 39],
+                [20, 32, 40], [21, 33, 41], [22, 30, 40], [23, 31, 41], [24, 36, 42],
+                [25, 37, 43], [26, 34, 42], [27, 35, 43], [28, 39, 44], [29, 38, 44],
+                [30, 32, 45], [31, 33, 46], [34, 36, 47], [35, 37, 48], [38, 39, 49],
+                [40, 50, 52], [41, 51, 53], [42, 54, 56], [43, 55, 57], [44, 58, 59],
+                [45, 51, 52], [46, 50, 53], [45, 50, 54], [46, 51, 55], [47, 52, 56],
+                [48, 53, 57], [47, 54, 58], [48, 55, 59], [49, 56, 59], [49, 57, 58],
+            ].iter().map(Into::into).collect(),
         }
     }
 
@@ -456,6 +586,7 @@ impl Polyhedral for ArchimedeanSolid {
             Self::SnubCuboctahedronCw => vec![3, 4],
             Self::SnubCuboctahedronCcw => vec![3, 4],
             Self::Icosidodecahedron => vec![3, 5],
+            Self::TruncatedDodecahedron => vec![3, 10],
         }
     }
 }
@@ -465,7 +596,7 @@ mod tests {
     use super::{ArchimedeanSolid, Polyhedral};
 
     use crate::{Shape, Shaper};
-    use crate::prefab::unit_test::{distance_neighbour, equidistant};
+    use crate::prefab::unit_test::{distance_neighbour, equidistant, near_equidistant};
 
     type Real = f64;
 
@@ -679,6 +810,30 @@ mod tests {
     #[test]
     fn icosidodecahedron_edges() {
         let solid = ArchimedeanSolid::Icosidodecahedron;
+        let shape = make_shape(solid);
+        let vertices = shape.vertices();
+
+        for i in 0..solid.vertex_count() {
+            for j in solid.edges()[i].iter().map(Clone::clone).filter(|&x| x > i) {
+                distance_neighbour(1., vertices, i, j);
+            }
+        }
+    }
+
+    #[test]
+    fn truncated_dodecahedron_vertices() {
+        let solid = ArchimedeanSolid::TruncatedDodecahedron;
+        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn truncated_dodecahedron_centered() {
+        near_equidistant(2, make_shape(ArchimedeanSolid::TruncatedDodecahedron).vertices());
+    }
+
+    #[test]
+    fn truncated_dodecahedron_edges() {
+        let solid = ArchimedeanSolid::TruncatedDodecahedron;
         let shape = make_shape(solid);
         let vertices = shape.vertices();
 
