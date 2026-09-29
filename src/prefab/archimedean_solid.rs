@@ -238,7 +238,7 @@ impl Polyhedral for ArchimedeanSolid {
                 let f6 = f4 + f2;
                 let f16 = f4 * f4;
                 let f26 = cast::<_, C>(26.).unwrap();
-                let fh = cast::<_, C>(0.5).unwrap();
+                let fh = f1 / f2;
                 let sr33 = cast::<_, C>(33.).unwrap().sqrt();
                 let t = cast::<_, C>(TRIBONACCI).unwrap();
                 let b = (f26 + f6 * sr33).cbrt();
@@ -281,7 +281,7 @@ impl Polyhedral for ArchimedeanSolid {
                 let f6 = f4 + f2;
                 let f16 = f4 * f4;
                 let f26 = cast::<_, C>(26.).unwrap();
-                let fh = cast::<_, C>(0.5).unwrap();
+                let fh = f1 / f2;
                 let sr33 = cast::<_, C>(33.).unwrap().sqrt();
                 let t = cast::<_, C>(TRIBONACCI).unwrap();
                 let b = (f26 + f6 * sr33).cbrt();
@@ -366,10 +366,9 @@ impl Polyhedral for ArchimedeanSolid {
                 ]
             },
             Self::TruncatedDodecahedron => {
-                let f0 = C::zero();
-
                 // Although the derivation is correct, this orientation is particularly unstable.
                 // Even precise values calculated at a higher precision only satisfy the edge lengths.
+                let f0 = C::zero();
                 let f1 = C::one();
                 let f2 = f1 + f1;
                 let f3 = f2 + f1;
@@ -387,7 +386,7 @@ impl Polyhedral for ArchimedeanSolid {
                 let pent_middle: C = pentagon.middle();
                 let dec_radius = phi;//decagon.radius::<C>();
                 // This artificial error is so that the first vertex has the midpoint calculated radius.
-                let dec_center = (phi + f1 - fh * fh).sqrt() + C::epsilon();//decagon.perpendicular_bisector::<C>();
+                let dec_center = pentagon.height::<C>() + C::epsilon();//decagon.perpendicular_bisector::<C>();
                 let steep = (C::PI() * f2 / f5).sin();
                 let gradual = (C::PI() / f5).sin();
                 let pih = (phi2 + f1) * dec_center - fh * gradual;
