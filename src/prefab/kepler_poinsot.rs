@@ -1,5 +1,5 @@
 use std::collections::HashSet;
-use num_traits::{cast, Float, FloatConst, one, zero};
+use num_traits::{Float, FloatConst, zero};
 
 use crate::prefab::{
     platonic_solid::PlatonicSolid,
@@ -24,11 +24,11 @@ impl Polyhedral for KpPolyhedron {
         match self {
             Self::StellatedDodecahedron => {
                 let f0 = zero();
-                let f1 = one();
-                let f2 = cast::<_, C>(2.).unwrap();
-                let f3 = cast::<_, C>(3.).unwrap();
-                let fh = cast::<_, C>(0.5).unwrap();
-                let sr5 = cast::<_, C>(5.).unwrap().sqrt();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f3 = f2 + f1;
+                let fh = f1 / f2;
+                let sr5 = (f3 + f2).sqrt();
                 let npsi = fh * (sr5 - f1);
                 let psi2 = fh * (f3 - sr5);
                 let npsi3h = fh * (sr5 - f2);
@@ -72,12 +72,13 @@ impl Polyhedral for KpPolyhedron {
             },
             Self::GreatStellatedDodecahedron => {
                 let f0 = zero();
-                let f1 = one();
-                let f3 = cast::<_, C>(3.).unwrap();
-                let f5 = cast::<_, C>(5.).unwrap();
-                let fh = cast::<_, C>(0.5).unwrap();
-                let fq = cast::<_, C>(0.25).unwrap();
-                let sr5 = cast::<_, C>(5.).unwrap().sqrt();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f3 = f2 + f1;
+                let f5 = f3 + f2;
+                let fh = f1 / f2;
+                let fq = fh * fh;
+                let sr5 = f5.sqrt();
                 let npsi = fh * (sr5 - f1);
                 let psi2 = fh * (f3 - sr5);
                 let pentagon = Polygon::new(5);

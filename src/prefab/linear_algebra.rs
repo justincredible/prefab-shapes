@@ -47,11 +47,11 @@ pub(super) fn oriented_plane<C>(
 pub(super) fn magnitude_diff<C>(minuend: [C; 3], subtrahend: [C; 3]) -> C
 where C: Float
 {
-    let x = minuend[0] - subtrahend[0];
-    let y = minuend[1] - subtrahend[1];
-    let z = minuend[2] - subtrahend[2];
-
-    (x * x + y * y + z * z).sqrt()
+    (
+        (minuend[0] - subtrahend[0]).powi(2)
+        + (minuend[1] - subtrahend[1]).powi(2)
+        + (minuend[2] - subtrahend[2]).powi(2)
+    ).sqrt()
 }
 
 /// Returns the square of the vector's magnitude.
@@ -128,13 +128,13 @@ where C: Float + std::ops::AddAssign
     for &index in indices.iter().skip(1) {
         let vector = vector(base, vertices[index]);
 
-        dot_xx += vector[0] * vector[0];
+        dot_xx += vector[0].powi(2);
+        dot_yy += vector[1].powi(2);
+        dot_zz += vector[2].powi(2);
         dot_xy += vector[0] * vector[1];
         dot_xz += vector[0] * vector[2];
-        dot_yy += vector[1] * vector[1];
         dot_yz += vector[1] * vector[2];
-        dot_zz += vector[2] * vector[2];
-    }
+   }
 
     // Characteristic polynomial.
     let trace = dot_xx + dot_yy + dot_zz;

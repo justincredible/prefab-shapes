@@ -1,6 +1,6 @@
 use std::ops::{AddAssign, SubAssign};
 
-use num_traits::{cast, Float, FloatConst, NumCast, one, Unsigned, zero};
+use num_traits::{cast, Float, FloatConst, NumCast, Unsigned, zero};
 
 use crate::polygon::Polygon;
 use crate::prefab::polygonal::{Polygonal, PolygonalSides};
@@ -42,35 +42,30 @@ where
         let right_left = !self.left_right_front_facing(config.orientation);
         let mut vertices = self.vertices(right_left);
         let radius = self.radius();
-        let fh = cast::<_, C>(0.5).unwrap();
+        let f0 = zero();
+        let f1 = C::one();
+        let f2 = f1 + f1;
+        let fh = f1 / f2;
         let cos_theta = fh / radius;
-        let sin_theta = (C::one() - cos_theta * cos_theta).sqrt();
-        let apex = sin_theta * radius * if config.orientation.is_left() {
-            -C::one()
-        } else {
-            one()
-        };
+        let sin_theta = (f1 - cos_theta.powi(2)).sqrt();
+        let apex = sin_theta * radius * if config.orientation.is_left() { -f1 } else { f1 };
         if right_left {
-            vertices.push([-fh, zero(), apex]);
-            vertices.push([fh, zero(), apex]);
+            vertices.push([-fh, f0, apex]);
+            vertices.push([fh, f0, apex]);
         } else {
-            vertices.push([fh, zero(), apex]);
-            vertices.push([-fh, zero(), apex]);
+            vertices.push([fh, f0, apex]);
+            vertices.push([-fh, f0, apex]);
         }
 
         let mut indices = self.indices();
         let mut i = Vec::with_capacity(vertices.len());
         i.push(zero());
-        i.push(one());
+        i.push(I::one());
         for index in 2..vertices.len() {
             i.push(cast::<_, I>(index).ok_or(ShapingError::IndexOverflow)?);
         }
 
-        let base = if config.orientation.is_right() {
-            [zero(), zero(), -C::one()]
-        } else {
-            [zero(), zero(), one()]
-        };
+        let base = [f0, f0, if config.orientation.is_right() { -f1 } else { f1 }];
         let sides = self.0.sides as usize;
         let mut normals = std::iter::repeat_n(base, sides - 2).collect::<Vec<_>>();
 

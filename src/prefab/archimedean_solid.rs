@@ -33,7 +33,8 @@ impl Polyhedral for ArchimedeanSolid {
             Self::TruncatedTetrahedron => {
                 let f0 = zero();
                 let f1 = C::one();
-                let fh = cast::<_, C>(0.5).unwrap();
+                let f2 = f1 + f1;
+                let fh = f1 / f2;
                 let triangle = Polygon::new(3);
                 let hexagon = Polygon::new(6);
                 let tri_center: C = triangle.perpendicular_bisector();
@@ -82,7 +83,9 @@ impl Polyhedral for ArchimedeanSolid {
                 ]
             },
             Self::TruncatedHexahedron => {
-                let fh = cast::<_, C>(0.5).unwrap();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let fh = f1 / f2;
                 let far = fh + C::FRAC_1_SQRT_2();
 
                 vec![
@@ -145,7 +148,9 @@ impl Polyhedral for ArchimedeanSolid {
                 ]
             },
             Self::Rhombicuboctahedron => {
-                let fh = cast::<_, C>(0.5).unwrap();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let fh = f1 / f2;
                 let far = fh + C::FRAC_1_SQRT_2();
 
                 vec![
@@ -176,7 +181,9 @@ impl Polyhedral for ArchimedeanSolid {
                 ]
             },
             Self::TruncatedCuboctahedron => {
-                let fh = cast::<_, C>(0.5).unwrap();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let fh = f1 / f2;
                 let near = fh + C::FRAC_1_SQRT_2();
                 let far = fh + C::SQRT_2();
 
@@ -238,9 +245,9 @@ impl Polyhedral for ArchimedeanSolid {
                 let f4 = f2 + f2;
                 let f6 = f4 + f2;
                 let f16 = f4 * f4;
-                let f26 = cast::<_, C>(26.).unwrap();
+                let f26 = f16 + f16 - f6;
                 let fh = f1 / f2;
-                let sr33 = cast::<_, C>(33.).unwrap().sqrt();
+                let sr33 = (f16 + f16 + f1).sqrt();
                 let t = cast::<_, C>(TRIBONACCI).unwrap();
                 let b = (f26 + f6 * sr33).cbrt();
                 let a = ((f4 - f16 / b + f2 * b) / f3).sqrt();
@@ -281,9 +288,9 @@ impl Polyhedral for ArchimedeanSolid {
                 let f4 = f2 + f2;
                 let f6 = f4 + f2;
                 let f16 = f4 * f4;
-                let f26 = cast::<_, C>(26.).unwrap();
+                let f26 = f16 + f16 - f6;
                 let fh = f1 / f2;
-                let sr33 = cast::<_, C>(33.).unwrap().sqrt();
+                let sr33 = (f16 + f16 + f1).sqrt();
                 let t = cast::<_, C>(TRIBONACCI).unwrap();
                 let b = (f26 + f6 * sr33).cbrt();
                 let a = ((f4 - f16 / b + f2 * b) / f3).sqrt();
@@ -321,7 +328,7 @@ impl Polyhedral for ArchimedeanSolid {
                 let f0 = zero();
                 let f1 = C::one();
                 let f2 = f1 + f1;
-                let f5 = f2 * f2 + f1;
+                let f5 = f2 + f2 + f1;
                 let fh = f1 / f2;
                 let sr5 = f5.sqrt();
                 let phi = fh * (f1 + sr5);
@@ -330,8 +337,8 @@ impl Polyhedral for ArchimedeanSolid {
                 let pent_center: C = pentagon.perpendicular_bisector();
                 let pent_middle: C = pentagon.middle();
                 let pent_width: C = pentagon.half_width();
-                let steep_y = (C::PI() * f2 / f5).sin();
-                let dec_center = steep_y + (C::PI() / f5).sin();
+                let dec_center: C = pentagon.height();
+                let steep = (C::PI() * f2 / f5).sin();
 
                 vec![
                     [f0, pent_radius, f2 * pent_center],
@@ -346,12 +353,12 @@ impl Polyhedral for ArchimedeanSolid {
                     [f0, -phi * pent_radius, f2 * (pent_center - pent_middle)],
                     [-fh, dec_center, f0],
                     [fh, dec_center, f0],
-                    [-phi * pent_width, steep_y, f0],
-                    [phi * pent_width, steep_y, f0],
+                    [-phi * pent_width, steep, f0],
+                    [phi * pent_width, steep, f0],
                     [-phi, f0, f0],
                     [phi, f0, f0],
-                    [-phi * pent_width, -steep_y, f0],
-                    [phi * pent_width, -steep_y, f0],
+                    [-phi * pent_width, -steep, f0],
+                    [phi * pent_width, -steep, f0],
                     [-fh, -dec_center, f0],
                     [fh, -dec_center, f0],
                     [f0, phi * pent_radius, -f2 * (pent_center - pent_middle)],
@@ -369,12 +376,13 @@ impl Polyhedral for ArchimedeanSolid {
             Self::TruncatedDodecahedron => {
                 // Although the derivation is correct, this orientation is particularly unstable.
                 // Even precise values calculated at a higher precision only satisfy the edge lengths.
-                let f0 = C::zero();
+                let f0 = zero();
                 let f1 = C::one();
                 let f2 = f1 + f1;
                 let f3 = f2 + f1;
-                let f5 = f2 * f2 + f1;
+                let f5 = f2 + f2 + f1;
                 let fh = f1 / f2;
+                let f3q = fh + fh * fh;
                 let sr5 = f5.sqrt();
                 let dphi = f1 + sr5;
                 let phi = fh * dphi;
@@ -391,18 +399,15 @@ impl Polyhedral for ArchimedeanSolid {
                 let steep = (C::PI() * f2 / f5).sin();
                 let gradual = (C::PI() / f5).sin();
                 let pih = (phi2 + f1) * dec_center - fh * gradual;
-                let prr = pent_radius / (pent_radius + pent_center);//f1 - f1 / sr5;
-                let pcr = pent_center / (pent_radius + pent_center);//f1 / sr5;
+                let prr = pent_radius / dec_center;//f1 - f1 / sr5;
+                let pcr = pent_center / dec_center;//f1 / sr5;
                 let top_height = prr * pih - f2 * C::epsilon();
                 let bot_height = pcr * pih + fh * gradual - C::epsilon();
-                let ring_height = top_height - bot_height;
-                let ring = fh * (f1 - fh * fh * phi2 - ring_height * ring_height).sqrt();
-                let tri_ring = top_height - dphi * pent_radius;
-                let tri_inner = ring + (f1 - fh * fh - tri_ring * tri_ring).sqrt();
-                let tri_tri = (dphi - phi2) * pent_radius;
-                let tri_outer = tri_inner + (f1 - tri_tri * tri_tri).sqrt();
-                let tri_dec = phi2 * pent_radius - dec_center;
-                let dec_outer = tri_outer + (f1 - fh * fh - tri_dec * tri_dec).sqrt() - f2 * C::epsilon();
+                let ring = fh * (f1 - fh * fh * phi2 - (top_height - bot_height).powi(2)).sqrt();
+                let tri_inner = ring + (f3q - (top_height - dphi * pent_radius).powi(2)).sqrt();
+                let tri_outer = tri_inner + (f1 - ((dphi - phi2) * pent_radius).powi(2)).sqrt();
+                let dec_outer = tri_outer + (f3q - (phi2 * pent_radius - dec_center).powi(2)).sqrt()
+                    - f2 * C::epsilon();
                 let ph2pr = phi2 * pent_radius;
                 let ph2pc = phi2 * pent_center;
                 let ph2pm = fh * (f2 * phi2 * pent_middle - C::epsilon());
@@ -481,12 +486,13 @@ impl Polyhedral for ArchimedeanSolid {
                 ]
             },
             Self::TruncatedIcosahedron => {
-                let f0 = C::zero();
+                let f0 = zero();
                 let f1 = C::one();
                 let f2 = f1 + f1;
                 let f3 = f2 + f1;
                 let f5 = f2 + f2 + f1;
                 let fh = f1 / f2;
+                let f3q = fh + fh * fh;
                 let sr5 = f5.sqrt();
                 let phi = fh * (f1 + sr5);
                 let pentagon = Polygon::new(5);
@@ -494,11 +500,11 @@ impl Polyhedral for ArchimedeanSolid {
                 let pent_center: C = pentagon.perpendicular_bisector();
                 let pent_middle = pentagon.middle::<C>() - fh * fh * C::epsilon();
                 let pent_width: C = pentagon.half_width();
-                let prr = pent_radius / (pent_radius + pent_center);//f1 - f1 / sr5;
-                let pcr = pent_center / (pent_radius + pent_center);//f1 / sr5;
                 let dec_center: C = pentagon.height();
                 let steep = (C::PI() * f2 / f5).sin();
                 let gradual = (C::PI() / f5).sin();
+                let prr = pent_radius / dec_center;//f1 - f1 / sr5;
+                let pcr = pent_center / dec_center;//f1 / sr5;
                 let oiph = (phi + f1) * dec_center - pent_width * gradual;
                 let oth = prr * oiph;
                 let obh = pcr * oiph + pent_width * gradual;
@@ -517,14 +523,10 @@ impl Polyhedral for ArchimedeanSolid {
                 let ibn = ibh - gradual;
                 let imh = itn - steep;//ibn - f2 * steep;
                 let imw = fh * fh * (f3 + f3 * sr5);
-                let ring_height = ith - ibh;
-                let ring = fh * (f1 - fh * fh - ring_height * ring_height).sqrt();
-                let mid_width = fh / phi;
-                let mid_height = imh + omh;
-                let hex_inner = ring + (f1 - mid_width * mid_width - mid_height * mid_height).sqrt();
-                let hex_inout_height = obh - f2 * pent_center;
-                let hex_outer = hex_inner + (f1 - fh * fh - hex_inout_height * hex_inout_height).sqrt();
-                let pent_outer = hex_outer + (f1 - pent_radius * pent_radius).sqrt();
+                let ring = fh * (f3q - (ith - ibh).powi(2)).sqrt();
+                let hex_inner = ring + (f1 - (fh / phi).powi(2) - (imh + omh).powi(2)).sqrt();
+                let hex_outer = hex_inner + (f3q - (obh - f2 * pent_center).powi(2)).sqrt();
+                let pent_outer = hex_outer + (f1 - pent_radius.powi(2)).sqrt();
 
                 vec![
                     [f0, pent_radius, pent_outer],

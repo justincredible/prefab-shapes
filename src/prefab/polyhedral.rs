@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use num_traits::{cast, Float, FloatConst, NumCast, one, Unsigned, zero};
+use num_traits::{cast, Float, FloatConst, NumCast, Unsigned, zero};
 
 use crate::shapes::{Configuration, Shape, Shaper, ShapingError};
 use super::linear_algebra::{is_coplanar, oriented_plane};
@@ -84,7 +84,7 @@ where
 
         let mut i = Vec::with_capacity(vertices.len());
         i.push(zero());
-        i.push(one());
+        i.push(I::one());
         for index in 2..vertices.len() {
             i.push(cast::<_, I>(index).ok_or(ShapingError::IndexOverflow)?);
         }

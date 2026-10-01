@@ -1,6 +1,6 @@
 use std::ops::{AddAssign, SubAssign};
 
-use num_traits::{cast, Float, FloatConst, NumCast, one, Unsigned, zero};
+use num_traits::{cast, Float, FloatConst, NumCast, Unsigned, zero};
 
 use crate::polygon::Polygon;
 use crate::prefab::polygonal::{Polygonal, PolygonalSides};
@@ -42,12 +42,13 @@ where
     I: AddAssign + Copy + NumCast + Unsigned,
 {
     fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
-        let fh = cast::<_, C>(0.5).unwrap();
+        let f0 = zero();
+        let f1 = C::one();
+        let f2 = f1 + f1;
+        let fh = f1 / f2;
         let mut half_height = if self.anti {
-            let f1 = C::one();
-            let f2 = f1 + f1;
             let r: C = self.radius();
-            let rr = r * r;
+            let rr = r.powi(2);
             fh * (f1 - rr * (f2 - (f2 + f2 - f1 / rr).sqrt())).sqrt()
         } else {
             fh
@@ -82,16 +83,12 @@ where
         }
         let mut i = Vec::with_capacity(vertices.len());
         i.push(zero());
-        i.push(one());
+        i.push(I::one());
         for index in 2..vertices.len() {
             i.push(cast::<_, I>(index).ok_or(ShapingError::IndexOverflow)?);
         }
 
-        let base = if config.orientation.is_right() {
-            [zero(), zero(), -C::one()]
-        } else {
-            [zero(), zero(), one()]
-        };
+        let base = [f0, f0, if config.orientation.is_right() { -f1 } else { f1 }];
         let mut top = base;
         top[2] = -top[2];
         let mut normals = std::iter::repeat_n(base, sides - 2)

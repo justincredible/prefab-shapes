@@ -1,6 +1,6 @@
 use std::ops::AddAssign;
 
-use num_traits::{Float, FloatConst, NumCast, one, Unsigned, zero};
+use num_traits::{Float, FloatConst, NumCast, Unsigned, zero};
 
 use crate::prefab::polygonal::{Polygonal, PolygonalSides};
 use crate::shapes::{Configuration, Shape, Shaper, ShapingError};
@@ -45,10 +45,13 @@ where
             let indices = self.indices();
 
             if config.generate_normals {
+                let f0 = zero();
+                let f1 = C::one();
+
                 let normals = if config.orientation.is_left() {
-                    vec!([zero(), zero(), -C::one()])
+                    vec!([f0, f0, -f1])
                 } else {
-                    vec!([zero(), zero(), one()])
+                    vec!([f0, f0, f1])
                 };
 
                 Shape::with_normals(vertices, normals, indices)

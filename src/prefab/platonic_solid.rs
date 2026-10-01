@@ -1,4 +1,4 @@
-use num_traits::{cast, Float, FloatConst, one, zero};
+use num_traits::{Float, FloatConst, zero};
 
 use crate::prefab::{
     polygon::Polygon,
@@ -23,10 +23,11 @@ impl Polyhedral for PlatonicSolid {
         match self {
             Self::Tetrahedron => {
                 let f0 = zero();
-                let f1 = one::<C>();
-                let fh = cast::<_, C>(0.5).unwrap();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let fh = f1 / f2;
                 let sr2 = FloatConst::SQRT_2();
-                let sr3 = cast::<_, C>(3.).unwrap().sqrt();
+                let sr3 = (f2 + f1).sqrt();
                 let base = -fh / sr2 / sr3;
                 let apex = fh * sr3 / sr2;
 
@@ -38,7 +39,9 @@ impl Polyhedral for PlatonicSolid {
                 ]
             },
             Self::Hexahedron => {
-                let fh = cast::<_, C>(0.5).unwrap();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let fh = f1 / f2;
 
                 vec![
                     [-fh, -fh, fh],
@@ -66,9 +69,12 @@ impl Polyhedral for PlatonicSolid {
             },
             Self::Dodecahedron => {
                 let f0 = zero();
-                let fh = cast::<_, C>(0.5).unwrap();
-                let sr5 = cast::<_, C>(5.).unwrap().sqrt();
-                let phi = fh * (C::one() + sr5);
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f5 = f2 + f2 + f1;
+                let fh = f1 / f2;
+                let sr5 = f5.sqrt();
+                let phi = fh * (f1 + sr5);
                 let pentagon = Polygon::new(5);
                 // Alternative radius and middle calculations.
                 let pent_radius = fh / pentagon.half_exterior_angle::<C>().sin();
@@ -77,12 +83,12 @@ impl Polyhedral for PlatonicSolid {
                 let pent_middle = pent_radius * pentagon.exterior_angle::<C>().cos();
                 let agon_radius = phi * pent_radius;
                 // Specific calculation for phi * pent_center to control error.
-                let fq = cast::<_, C>(0.25).unwrap();
-                let f10 = cast::<_, C>(10.).unwrap();
-                let f22 = cast::<_, C>(22.).unwrap();
+                let fq = fh * fh;
+                let f10 = f5 + f5;
+                let f22 = f10 + f10 + f2;
                 let agon_center = fq * (f10 + f22 / sr5).sqrt();
                 let agon_width = phi * pent_width;
-                let agon_middle = fh * pent_radius; // equal to phi * pent_middle for reals
+                let agon_middle = fh * pent_radius; // equal to phi * pent_middle for R
                 let inner = fh / phi * pent_radius;
                 let outer = fh * (phi * pent_radius + pent_radius);
 
@@ -111,7 +117,9 @@ impl Polyhedral for PlatonicSolid {
             },
             Self::Icosahedron => {
                 let f0 = zero();
-                let fh = cast::<_, C>(0.5).unwrap();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let fh = f1 / f2;
                 let pentagon = Polygon::new(5);
                 let pent_radius = pentagon.radius();
                 let pent_center = pentagon.perpendicular_bisector();

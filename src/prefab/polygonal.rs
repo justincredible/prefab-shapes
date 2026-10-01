@@ -1,6 +1,6 @@
 use std::ops::AddAssign;
 
-use num_traits::{cast, Float, FloatConst, one, NumCast, Unsigned, zero};
+use num_traits::{cast, Float, FloatConst, NumCast, Unsigned, zero};
 
 use crate::shapes::configuration::Orientation;
 
@@ -19,8 +19,9 @@ pub(super) trait Polygonal {
     #[allow(unused)]
     fn interior_angle<C>(&self) -> C
     where C: Float + FloatConst {
+        let f1 = C::one();
         let sides = cast::<_, C>(self.sides()).unwrap();
-        let sides_less_two = sides - C::one() - one();
+        let sides_less_two = sides - f1 - f1;
 
         C::PI() * sides_less_two / sides
     }
@@ -60,7 +61,8 @@ pub(super) trait Polygonal {
     fn height<C>(&self) -> C
     where C: Float + FloatConst {
         if self.sides().is_multiple_of(2) {
-            self.perpendicular_bisector::<C>() * (C::one() + one())
+            let f1 = C::one();
+            self.perpendicular_bisector::<C>() * (f1 + f1)
         } else {
             self.perpendicular_bisector::<C>() + self.radius::<C>()
         }
@@ -71,16 +73,17 @@ pub(super) trait Polygonal {
     #[allow(unused)]
     fn width<C>(&self) -> C
     where C: Float + FloatConst {
+        let f1 = C::one();
         if self.sides().is_multiple_of(4) {
             self.height::<C>()
         } else if self.sides().is_multiple_of(2) {
-            self.radius::<C>() * (C::one() + one())
+            self.radius::<C>() * (f1 + f1)
         } else {
             let radius = self.radius::<C>();
             let radius2 = radius * radius;
             let angle = cast::<_, C>(self.sides() / 2).unwrap() * self.exterior_angle::<C>();
 
-            ((radius2 + radius2) * (C::one() - angle.cos())).sqrt()
+            ((radius2 + radius2) * (f1 - angle.cos())).sqrt()
         }
     }
 
@@ -116,12 +119,14 @@ pub(super) trait Polygonal {
     fn vertices<C>(&self, left_right: bool) -> Vec<[C; 3]>
     where C: Float + FloatConst {
         let mut vertices = Vec::with_capacity(self.sides().into());
+        let f0 = zero();
+        let f1 = C::one();
         let odd = !self.sides().is_multiple_of(2);
         if odd {
-            vertices.push([zero(), self.radius(), zero()]);
+            vertices.push([f0, self.radius(), f0]);
         };
 
-        let first = if left_right { -C::one() } else { one() };
+        let first = if left_right { -f1 } else { f1 };
 
         let half = self.half_exterior_angle::<C>();
         let angle = self.exterior_angle::<C>();
@@ -135,7 +140,7 @@ pub(super) trait Polygonal {
                 self.radius::<C>() * first * value.sin(),
                 self.radius::<C>() * value.cos(),
                 // Consumers are responsible for centering with respect to depth.
-                zero(),
+                f0,
             ];
             vertices.push(point);
             point[0] = -point[0];
