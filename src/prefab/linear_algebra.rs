@@ -146,8 +146,13 @@ where C: Float + std::ops::AddAssign
     let principal = minor_00 + minor_11 + minor_22;
     let determinant = dot_xx * minor_00 - dot_xy * minor_01 + dot_xz * minor_02;
 
-    // One iteration of Newton-Raphson is sufficient for regular polygons.
-    let least = f0 - determinant / principal;
+    let f1 = C::one();
+    let f2 = f1 + f1;
+    let f3 = f2 + f1;
+    let guess = f0 - determinant / principal;
+    let least = guess
+        - (guess.powi(3) - trace * guess.powi(2) + principal * guess - determinant)
+        / (f3 * guess.powi(2) - f2 * trace * guess + principal);
 
     least / trace <= C::epsilon()
 }
