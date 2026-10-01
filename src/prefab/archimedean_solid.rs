@@ -23,6 +23,7 @@ pub enum ArchimedeanSolid {
     Icosidodecahedron,
     TruncatedDodecahedron,
     TruncatedIcosahedron,
+    Rhombicosidodecahedron,
 }
 
 impl Polyhedral for ArchimedeanSolid {
@@ -591,6 +592,105 @@ impl Polyhedral for ArchimedeanSolid {
                     [f0, -pent_radius, -pent_outer],
                 ]
             },
+            Self::Rhombicosidodecahedron => {
+                let f0 = zero();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f5 = f2 + f2 + f1;
+                let fh = f1 / f2;
+                let sr5 = f5.sqrt();
+                let phi = fh * (f1 + sr5);
+                let hphi = fh * phi;
+                let phi2 = phi + f1;
+                let hphi2 = fh * phi2;//fh * fh * (f3 + sr5);
+                let hphi2ph = fh * fh * (f5 + sr5);
+                let hphi3 = f1 + fh * sr5;
+                let pentagon = Polygon::new(5);
+                let pent_radius: C = pentagon.radius();
+                let pent_middle: C = pentagon.middle();
+                let pent_center: C = pentagon.perpendicular_bisector();
+                let pent_width: C = pentagon.half_width();
+                let dec_center: C = pentagon.height();
+                let gradual = (C::PI() / f5).sin();
+                let steep = (C::PI() * f2 / f5).sin();
+                let prr = pent_radius / dec_center;//f1 - f1 / sr5;
+                let pcr = pent_center / dec_center;//f1 / sr5;
+                let pih = (phi + f1) * dec_center - fh * gradual;
+                let top_height = prr * pih;
+                let bot_height = pcr * pih + fh * gradual;
+                let top_next = top_height - phi * gradual;
+                let bot_next = bot_height - gradual;
+                let mid_height = top_next - steep;//bot_next - phi * steep;
+                let mid_width = fh * (f2 + sr5);
+                let ring = fh * (f2 - hphi2.powi(2) - (phi2 * (pent_radius - pent_center)).powi(2)).sqrt();
+                let dec_inner = ring + (f1 - fh * hphi2 - (phi2 * pent_radius - bot_height).powi(2)).sqrt();
+                let dec_outer = dec_inner + (f1 - (top_height - dec_center).powi(2)).sqrt();
+                // The situation in this shape is similar to the Truncated Icosahedron.
+                let pent_outer = dec_outer + (f1 - (dec_center - pent_center).powi(2)).sqrt() + f2 * C::epsilon();
+
+                vec![
+                    [f0, pent_radius, pent_outer],
+                    [-pent_width, pent_middle, pent_outer],
+                    [pent_width, pent_middle, pent_outer],
+                    [-fh, -pent_center, pent_outer],
+                    [fh, -pent_center, pent_outer],
+                    [-fh, dec_center, dec_outer],
+                    [fh, dec_center, dec_outer],
+                    [-hphi2, steep, dec_outer],
+                    [hphi2, steep, dec_outer],
+                    [-phi, f0, dec_outer],
+                    [phi, f0, dec_outer],
+                    [-hphi2, -steep, dec_outer],
+                    [hphi2, -steep, dec_outer],
+                    [-fh, -dec_center, dec_outer],
+                    [fh, -dec_center, dec_outer],
+                    [-fh, top_height, dec_inner],
+                    [fh, top_height, dec_inner],
+                    [-hphi2ph, top_next, dec_inner],
+                    [hphi2ph, top_next, dec_inner],
+                    [-mid_width, mid_height, dec_inner],
+                    [mid_width, mid_height, dec_inner],
+                    [-phi, -bot_next, dec_inner],
+                    [phi, -bot_next, dec_inner],
+                    [-hphi, -bot_height, dec_inner],
+                    [hphi, -bot_height, dec_inner],
+                    [-hphi2, phi2 * pent_center, ring],
+                    [hphi2, phi2 * pent_center, ring],
+                    [-hphi3, -phi2 * pent_middle, ring],
+                    [hphi3, -phi2 * pent_middle, ring],
+                    [f0, -phi2 * pent_radius, ring],
+                    [f0, phi2 * pent_radius, -ring],
+                    [-hphi3, phi2 * pent_middle, -ring],
+                    [hphi3, phi2 * pent_middle, -ring],
+                    [-hphi2, -phi2 * pent_center, -ring],
+                    [hphi2, -phi2 * pent_center, -ring],
+                    [-hphi, bot_height, -dec_inner],
+                    [hphi, bot_height, -dec_inner],
+                    [-phi, bot_next, -dec_inner],
+                    [phi, bot_next, -dec_inner],
+                    [-mid_width, -mid_height, -dec_inner],
+                    [mid_width, -mid_height, -dec_inner],
+                    [-hphi2ph, -top_next, -dec_inner],
+                    [hphi2ph, -top_next, -dec_inner],
+                    [-fh, -top_height, -dec_inner],
+                    [fh, -top_height, -dec_inner],
+                    [-fh, dec_center, -dec_outer],
+                    [fh, dec_center, -dec_outer],
+                    [-hphi2, steep, -dec_outer],
+                    [hphi2, steep, -dec_outer],
+                    [-phi, f0, -dec_outer],
+                    [phi, f0, -dec_outer],
+                    [-hphi2, -steep, -dec_outer],
+                    [hphi2, -steep, -dec_outer],
+                    [-fh, -dec_center, -dec_outer],
+                    [fh, -dec_center, -dec_outer],
+                    [-fh, pent_center, -pent_outer],
+                    [fh, pent_center, -pent_outer],
+                    [-pent_width, -pent_middle, -pent_outer],
+                    [pent_width, -pent_middle, -pent_outer],
+                    [f0, -pent_radius, -pent_outer],
+                ]
+            },
         }
     }
 
@@ -697,6 +797,20 @@ impl Polyhedral for ArchimedeanSolid {
                 [40, 42, 55], [41, 43, 56], [44, 46, 57], [45, 47, 58], [48, 49, 59],
                 [50, 56, 57], [51, 55, 58], [52, 55, 59], [53, 56, 59], [54, 57, 58],
             ].iter().map(Into::into).collect(),
+            Self::Rhombicosidodecahedron => [
+                [1, 2, 5, 6], [0, 3, 7, 9], [0, 4, 8, 10], [1, 4, 11, 13], [2, 3, 12, 14],
+                [0, 6, 7, 15], [0, 5, 8, 16], [1, 5, 9, 17], [2, 6, 10, 18], [1, 7, 11, 19],
+                [2, 8, 12, 20], [3, 9, 13, 21], [4, 10, 14, 22], [3, 11, 14, 23], [4, 12, 13, 24],
+                [5, 16, 25, 30], [6, 15, 26, 30], [7, 19, 25, 31], [8, 20, 26, 32], [9, 17, 27, 31],
+                [10, 18, 28, 32], [11, 23, 27, 33], [12, 24, 28, 34], [13, 21, 29, 33], [14, 22, 29, 34],
+                [15, 17, 35, 37], [16, 18, 36, 38], [19, 21, 39, 41], [20, 22, 40, 42], [23, 24, 43, 44],
+                [15, 16, 35, 36], [17, 19, 37, 39], [18, 20, 38, 40], [21, 23, 41, 43], [22, 24, 42, 44],
+                [25, 30, 37, 45], [26, 30, 38, 46], [25, 31, 35, 47], [26, 32, 36, 48], [27, 31, 41, 49],
+                [28, 32, 42, 50], [27, 33, 39, 51], [28, 34, 40, 52], [29, 33, 44, 53], [29, 34, 43, 54],
+                [35, 46, 47, 55], [36, 45, 48, 56], [37, 45, 49, 55], [38, 46, 50, 56], [39, 47, 51, 57],
+                [40, 48, 52, 58], [41, 49, 53, 57], [42, 50, 54, 58], [43, 51, 54, 59], [44, 52, 53, 59],
+                [45, 47, 56, 57], [46, 48, 55, 58], [49, 51, 55, 59], [50, 52, 56, 59], [53, 54, 57, 58],
+            ].iter().map(Into::into).collect(),
         }
     }
 
@@ -713,6 +827,7 @@ impl Polyhedral for ArchimedeanSolid {
             Self::Icosidodecahedron => vec![3, 5],
             Self::TruncatedDodecahedron => vec![3, 10],
             Self::TruncatedIcosahedron => vec![5, 6],
+            Self::Rhombicosidodecahedron => vec![3, 4, 5],
         }
     }
 }
@@ -984,6 +1099,30 @@ mod tests {
     #[test]
     fn truncated_icosahedron_edges() {
         let solid = ArchimedeanSolid::TruncatedIcosahedron;
+        let shape = make_shape(solid);
+        let vertices = shape.vertices();
+
+        for i in 0..solid.vertex_count() {
+            for j in solid.edges()[i].iter().map(Clone::clone).filter(|&x| x > i) {
+                distance_neighbour(1., vertices, i, j);
+            }
+        }
+    }
+
+    #[test]
+    fn rhombicosidodecahedron_vertices() {
+        let solid = ArchimedeanSolid::Rhombicosidodecahedron;
+        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn rhombicosidodecahedron_centered() {
+        equidistant(make_shape(ArchimedeanSolid::Rhombicosidodecahedron).vertices());
+    }
+
+    #[test]
+    fn rhombicosidodecahedron_edges() {
+        let solid = ArchimedeanSolid::Rhombicosidodecahedron;
         let shape = make_shape(solid);
         let vertices = shape.vertices();
 
