@@ -49,9 +49,9 @@ where
                 let f1 = C::one();
 
                 let normals = if config.orientation.is_left() {
-                    vec!([f0, f0, -f1])
+                    vec![[f0, f0, -f1]]
                 } else {
-                    vec!([f0, f0, f1])
+                    vec![[f0, f0, f1]]
                 };
 
                 Shape::with_normals(vertices, normals, indices)
