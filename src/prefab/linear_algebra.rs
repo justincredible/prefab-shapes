@@ -13,26 +13,20 @@ pub(super) fn oriented_plane<C>(
     unoriented: &[usize],
     orientation: Orientation,
 ) -> ([C; 3], [usize; 3]) where C: Float {
-    let a1 = vertices[unoriented[1]][0] - vertices[unoriented[0]][0];
-    let b1 = vertices[unoriented[1]][1] - vertices[unoriented[0]][1];
-    let c1 = vertices[unoriented[1]][2] - vertices[unoriented[0]][2];
-    let a2 = vertices[unoriented[2]][0] - vertices[unoriented[1]][0];
-    let b2 = vertices[unoriented[2]][1] - vertices[unoriented[1]][1];
-    let c2 = vertices[unoriented[2]][2] - vertices[unoriented[1]][2];
-    let a = b1*c2 - c1*b2;
-    let b = c1*a2 - a1*c2;
-    let c = a1*b2 - b1*a2;
-    let mag = (a*a + b*b + c*c).sqrt();
-    let a = a / mag;
-    let b = b / mag;
-    let c = c / mag;
-    let d = a*vertices[unoriented[0]][0] + b*vertices[unoriented[0]][1] + c*vertices[unoriented[0]][2];
+    let cross = cross(
+        vector(vertices[unoriented[0]], vertices[unoriented[1]]),
+        vector(vertices[unoriented[0]], vertices[unoriented[2]]),
+    );
+    let length = magnitude_squared(cross).sqrt();
+    let f1 = C::one();
+    let cross = scale(cross, f1 / length);
+    let d = dot(cross, vertices[unoriented[0]]);
 
     (
         if d > zero() {
-            [a, b, c]
+            cross
         } else {
-            [-a, -b, -c]
+            scale(cross, -f1)
         },
         if (d > zero()) == (orientation.is_ccw() == orientation.is_right()) {
             [unoriented[0], unoriented[1], unoriented[2]]
@@ -101,11 +95,29 @@ where C: Float
     [to[0] - from[0], to[1] - from[1], to[2] - from[2]]
 }
 
+/// Returns the scaled vector.
+pub(super) fn scale<C>(vector: [C; 3], scalar: C) -> [C; 3]
+where C: Float
+{
+    [scalar * vector[0], scalar * vector[1], scalar * vector[2]]
+}
+
 /// Returns the dot product of two vectors.
 pub(super) fn dot<C>(first: [C; 3], second: [C; 3]) -> C
 where C: Float
 {
     first[0] * second[0] + first[1] * second[1] + first[2] * second[2]
+}
+
+/// Returns the right-hand cross product of two vectors.
+pub(super) fn cross<C>(left: [C; 3], right: [C; 3]) -> [C; 3]
+where C: Float
+{
+    [
+        left[1] * right[2] - left[2] * right[1],
+        left[2] * right[0] - left[0] * right[2],
+        left[0] * right[1] - left[1] * right[0],
+    ]
 }
 
 /// Tests if a subset of vertices is planar.
