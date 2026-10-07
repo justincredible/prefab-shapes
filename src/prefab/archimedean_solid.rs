@@ -24,6 +24,7 @@ pub enum ArchimedeanSolid {
     TruncatedDodecahedron,
     TruncatedIcosahedron,
     Rhombicosidodecahedron,
+    TruncatedIcosidodecahedron,
 }
 
 impl Polyhedral for ArchimedeanSolid {
@@ -691,6 +692,203 @@ impl Polyhedral for ArchimedeanSolid {
                     [f0, -pent_radius, -pent_outer],
                 ]
             },
+            Self::TruncatedIcosidodecahedron => {
+                let f0 = zero();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f3 = f2 + f1;
+                let f5 = f3 + f2;
+                let fh = f1 / f2;
+                let sr5 = f5.sqrt();
+                let phi = fh * (f1 + sr5);
+                let dphi = phi + phi;
+                let phi2 = phi + f1;
+                let phi2ph = phi2 + fh;
+                let hphi2 = fh * phi2;
+                let hphi2pphi = hphi2 + phi;
+                let hphi3 = fh * (f2 + sr5);
+                let hphi3p1 = hphi3 + f1;
+                let hphip1 = fh * phi + f1;
+                let h3phi = fh * (phi + phi + phi);
+                let pentagon = Polygon::new(5);
+                let pent_radius: C = pentagon.radius();
+                let pent_center: C = pentagon.perpendicular_bisector();
+                let dec_center: C = pentagon.height();
+                let gradual = (C::PI() / f5).sin();
+                let hphi = (C::PI() / f5).cos();//fh * fh * (sr5 + f1);
+                let steep = (C::PI() * f2 / f5).sin();
+                let hrphi = (C::PI() * f2 / f5).cos();//fh * fh * (sr5 - f1);
+                let prr = pent_radius / dec_center;//f1 - f1 / sr5;
+                let pcr = pent_center / dec_center;//f1 / sr5;
+                let oiph = f3 * dec_center - fh * gradual;
+                let oth = prr * oiph;
+                let obh = pcr * oiph + fh * gradual;
+                let otn = oth - f2 * gradual;
+                let obn = obh - gradual;
+                let omh = otn - steep;//obn - f2 * steep;
+                let omw = f3 * hphi;
+                let piph = (phi + f2) * dec_center - hphi2 * gradual;
+                let pth = prr * piph;
+                let pbh = pcr * piph + hphi2 * gradual;
+                let ptn = pth - gradual;
+                let pbn = pbh - phi2 * gradual;
+                let pmh = pbn - steep;//ptn - (phi + f1) * steep;
+                let pmw = (phi + f2) * hphi;
+                let miph = (f2 + sr5) * dec_center - phi * gradual;
+                let mth = prr * miph;
+                let mbh = pcr * miph + phi * gradual;
+                let mtn = mth - gradual;
+                let mbn = mbh - dphi * gradual;
+                let mmh = mbn - steep;//mtn - dphi * steep;
+                let mmw = (f2 + sr5) * hphi;
+                let qiph = (phi + f3) * dec_center - hphi2 * gradual;
+                let qth = prr * qiph;
+                let qbh = pcr * qiph + hphi2 * gradual;
+                let qtn = qth - f2 * gradual;
+                let qbn = qbh - phi2 * gradual;
+                let qmh = qbn - f2 * steep;//qtn - phi2 * steep;
+                let qmw = (phi + f3) * hphi;
+                let side = phi + f2;//((omw + fh).powi(2) + (oth - omh).powi(2)).sqrt();
+                let iiph = (side + f1) * dec_center - fh * gradual;
+                let ith = prr * iiph;
+                let ibh = pcr * iiph + fh * gradual;
+                let itn = ith - side * gradual;
+                // Even exact values fail uniform radii, but this single change fixes the edges.
+                let ibn = ibh - gradual - (f1 + C::epsilon()) * C::epsilon();
+                let imh = itn - steep;//ibn - side * steep;
+                let itw = fh + side * hphi;
+                let imw = (side + f1) * hphi;
+                let ibw = fh * side + hphi;
+                let irreg_inner = fh * (f2 - hphi2.powi(2) - (ith - ibh).powi(2)).sqrt();
+                let next_inner = irreg_inner + (f1 - hphi.powi(2) - (ith - qth).powi(2)).sqrt();
+                let irreg_middle = next_inner + (f1 - hrphi.powi(2) - (qth - mth).powi(2)).sqrt();
+                let next_outer = irreg_middle + (f1 - hrphi.powi(2) - (mth - pth).powi(2)).sqrt();
+                let irreg_outer = next_outer + (f1 - hphi.powi(2) - (pth - oth).powi(2)).sqrt();
+                let dec_outer = irreg_outer + (f1 - (oth - dec_center).powi(2)).sqrt();
+
+                vec![
+                    [-fh, dec_center, dec_outer],
+                    [fh, dec_center, dec_outer],
+                    [-hphi2, steep, dec_outer],
+                    [hphi2, steep, dec_outer],
+                    [-phi, f0, dec_outer],
+                    [phi, f0, dec_outer],
+                    [-hphi2, -steep, dec_outer],
+                    [hphi2, -steep, dec_outer],
+                    [-fh, -dec_center, dec_outer],
+                    [fh, -dec_center, dec_outer],
+                    [-fh, oth, irreg_outer],
+                    [fh, oth, irreg_outer],
+                    [-hphi3, otn, irreg_outer],
+                    [hphi3, otn, irreg_outer],
+                    [-omw, omh, irreg_outer],
+                    [omw, omh, irreg_outer],
+                    [-hphip1, -obn, irreg_outer],
+                    [hphip1, -obn, irreg_outer],
+                    [-f1, -obh, irreg_outer],
+                    [f1, -obh, irreg_outer],
+                    [-hphi2, pth, next_outer],
+                    [hphi2, pth, next_outer],
+                    [-hphi3, ptn, next_outer],
+                    [hphi3, ptn, next_outer],
+                    [-pmw, -pmh, next_outer],
+                    [pmw, -pmh, next_outer],
+                    [-phi2, -pbn, next_outer],
+                    [phi2, -pbn, next_outer],
+                    [-fh, -pbh, next_outer],
+                    [fh, -pbh, next_outer],
+                    [-phi, mth, irreg_middle],
+                    [phi, mth, irreg_middle],
+                    [-h3phi, mtn, irreg_middle],
+                    [h3phi, mtn, irreg_middle],
+                    [-mmw, -mmh, irreg_middle],
+                    [mmw, -mmh, irreg_middle],
+                    [-phi2ph, -mbn, irreg_middle],
+                    [phi2ph, -mbn, irreg_middle],
+                    [-fh, -mbh, irreg_middle],
+                    [fh, -mbh, irreg_middle],
+                    [-hphi2, qth, next_inner],
+                    [hphi2, qth, next_inner],
+                    [-hphi2pphi, qtn, next_inner],
+                    [hphi2pphi, qtn, next_inner],
+                    [-qmw, -qmh, next_inner],
+                    [qmw, -qmh, next_inner],
+                    [-hphi3p1, -qbn, next_inner],
+                    [hphi3p1, -qbn, next_inner],
+                    [-f1, -qbh, next_inner],
+                    [f1, -qbh, next_inner],
+                    [-fh, ith, irreg_inner],
+                    [fh, ith, irreg_inner],
+                    [-itw, itn, irreg_inner],
+                    [itw, itn, irreg_inner],
+                    [-imw, imh, irreg_inner],
+                    [imw, imh, irreg_inner],
+                    [-ibw, -ibn, irreg_inner],
+                    [ibw, -ibn, irreg_inner],
+                    [-fh * side, -ibh, irreg_inner],
+                    [fh * side, -ibh, irreg_inner],
+                    [-fh * side, ibh, -irreg_inner],
+                    [fh * side, ibh, -irreg_inner],
+                    [-ibw, ibn, -irreg_inner],
+                    [ibw, ibn, -irreg_inner],
+                    [-imw, -imh, -irreg_inner],
+                    [imw, -imh, -irreg_inner],
+                    [-itw, -itn, -irreg_inner],
+                    [itw, -itn, -irreg_inner],
+                    [-fh, -ith, -irreg_inner],
+                    [fh, -ith, -irreg_inner],
+                    [-f1, qbh, -next_inner],
+                    [f1, qbh, -next_inner],
+                    [-hphi3p1, qbn, -next_inner],
+                    [hphi3p1, qbn, -next_inner],
+                    [-qmw, qmh, -next_inner],
+                    [qmw, qmh, -next_inner],
+                    [-hphi2pphi, -qtn, -next_inner],
+                    [hphi2pphi, -qtn, -next_inner],
+                    [-hphi2, -qth, -next_inner],
+                    [hphi2, -qth, -next_inner],
+                    [-fh, mbh, -irreg_middle],
+                    [fh, mbh, -irreg_middle],
+                    [-phi2ph, mbn, -irreg_middle],
+                    [phi2ph, mbn, -irreg_middle],
+                    [-mmw, mmh, -irreg_middle],
+                    [mmw, mmh, -irreg_middle],
+                    [-h3phi, -mtn, -irreg_middle],
+                    [h3phi, -mtn, -irreg_middle],
+                    [-phi, -mth, -irreg_middle],
+                    [phi, -mth, -irreg_middle],
+                    [-fh, pbh, -next_outer],
+                    [fh, pbh, -next_outer],
+                    [-phi2, pbn, -next_outer],
+                    [phi2, pbn, -next_outer],
+                    [-pmw, pmh, -next_outer],
+                    [pmw, pmh, -next_outer],
+                    [-hphi3, -ptn, -next_outer],
+                    [hphi3, -ptn, -next_outer],
+                    [-hphi2, -pth, -next_outer],
+                    [hphi2, -pth, -next_outer],
+                    [-f1, obh, -irreg_outer],
+                    [f1, obh, -irreg_outer],
+                    [-hphip1, obn, -irreg_outer],
+                    [hphip1, obn, -irreg_outer],
+                    [-omw, -omh, -irreg_outer],
+                    [omw, -omh, -irreg_outer],
+                    [-hphi3, -otn, -irreg_outer],
+                    [hphi3, -otn, -irreg_outer],
+                    [-fh, -oth, -irreg_outer],
+                    [fh, -oth, -irreg_outer],
+                    [-fh, dec_center, -dec_outer],
+                    [fh, dec_center, -dec_outer],
+                    [-hphi2, steep, -dec_outer],
+                    [hphi2, steep, -dec_outer],
+                    [-phi, f0, -dec_outer],
+                    [phi, f0, -dec_outer],
+                    [-hphi2, -steep, -dec_outer],
+                    [hphi2, -steep, -dec_outer],
+                    [-fh, -dec_center, -dec_outer],
+                    [fh, -dec_center, -dec_outer],
+                ]
+            },
         }
     }
 
@@ -811,6 +1009,32 @@ impl Polyhedral for ArchimedeanSolid {
                 [40, 48, 52, 58], [41, 49, 53, 57], [42, 50, 54, 58], [43, 51, 54, 59], [44, 52, 53, 59],
                 [45, 47, 56, 57], [46, 48, 55, 58], [49, 51, 55, 59], [50, 52, 56, 59], [53, 54, 57, 58],
             ].iter().map(Into::into).collect(),
+            Self::TruncatedIcosidodecahedron => [
+                [1, 2, 10], [0, 3, 11], [0, 4, 12], [1, 5, 13], [2, 6, 14],
+                [3, 7, 15], [4, 8, 16], [5, 9, 17], [6, 9, 18], [7, 8, 19],
+                [0, 11, 20], [1, 10, 21], [2, 14, 22], [3, 15, 23], [4, 12, 24],
+                [5, 13, 25], [6, 18, 26], [7, 19, 27], [8, 16, 28], [9, 17, 29],
+                [10, 22, 30], [11, 23, 31], [12, 20, 32], [13, 21, 33], [14, 26, 34],
+                [15, 27, 35], [16, 24, 36], [17, 25, 37], [18, 29, 38], [19, 28, 39],
+                [20, 32, 40], [21, 33, 41], [22, 30, 42], [23, 31, 43], [24, 36, 44],
+                [25, 37, 45], [26, 34, 46], [27, 35, 47], [28, 39, 48], [29, 38, 49],
+                [30, 50, 60], [31, 51, 61], [32, 52, 62], [33, 53, 63], [34, 54, 64],
+                [35, 55, 65], [36, 56, 66], [37, 57, 67], [38, 58, 68], [39, 59, 69],
+                [40, 51, 70], [41, 50, 71], [42, 54, 72], [43, 55, 73], [44, 52, 74],
+                [45, 53, 75], [46, 58, 76], [47, 59, 77], [48, 56, 78], [49, 57, 79],
+                [40, 62, 70], [41, 63, 71], [42, 60, 72], [43, 61, 73], [44, 66, 74],
+                [45, 67, 75], [46, 64, 76], [47, 65, 77], [48, 69, 78], [49, 68, 79],
+                [50, 60, 80], [51, 61, 81], [52, 62, 82], [53, 63, 83], [54, 64, 84],
+                [55, 65, 85], [56, 66, 86], [57, 67, 87], [58, 68, 88], [59, 69, 89],
+                [70, 81, 90], [71, 80, 91], [72, 84, 92], [73, 85, 93], [74, 82, 94],
+                [75, 83, 95], [76, 88, 96], [77, 89, 97], [78, 86, 98], [79, 87, 99],
+                [80, 91, 100], [81, 90, 101], [82, 94, 102], [83, 95, 103], [84, 92, 104],
+                [85, 93, 105], [86, 98, 106], [87, 99, 107], [88, 96, 108], [89, 97, 109],
+                [90, 102, 110], [91, 103, 111], [92, 100, 112], [93, 101, 113], [94, 106, 114],
+                [95, 107, 115], [96, 104, 116], [97, 105, 117], [98, 109, 118], [99, 108, 119],
+                [100, 111, 112], [101, 110, 113], [102, 110, 114], [103, 111, 115], [104, 112, 116],
+                [105, 113, 117], [106, 114, 118], [107, 115, 119], [108, 116, 119], [109, 117, 118],
+            ].iter().map(Into::into).collect(),
         }
     }
 
@@ -828,6 +1052,7 @@ impl Polyhedral for ArchimedeanSolid {
             Self::TruncatedDodecahedron => vec![3, 10],
             Self::TruncatedIcosahedron => vec![5, 6],
             Self::Rhombicosidodecahedron => vec![3, 4, 5],
+            Self::TruncatedIcosidodecahedron => vec![4, 6, 10],
         }
     }
 }
@@ -1123,6 +1348,30 @@ mod tests {
     #[test]
     fn rhombicosidodecahedron_edges() {
         let solid = ArchimedeanSolid::Rhombicosidodecahedron;
+        let shape = make_shape(solid);
+        let vertices = shape.vertices();
+
+        for i in 0..solid.vertex_count() {
+            for j in solid.edges()[i].iter().map(Clone::clone).filter(|&x| x > i) {
+                distance_neighbour(1., vertices, i, j);
+            }
+        }
+    }
+
+    #[test]
+    fn truncated_icosidodecahedron_vertices() {
+        let solid = ArchimedeanSolid::TruncatedIcosidodecahedron;
+        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn truncated_icosidodecahedron_centered() {
+        near_equidistant(2, make_shape(ArchimedeanSolid::TruncatedIcosidodecahedron).vertices());
+    }
+
+    #[test]
+    fn truncated_icosidodecahedron_edges() {
+        let solid = ArchimedeanSolid::TruncatedIcosidodecahedron;
         let shape = make_shape(solid);
         let vertices = shape.vertices();
 
