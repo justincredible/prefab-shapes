@@ -376,113 +376,96 @@ impl Polyhedral for ArchimedeanSolid {
                 ]
             },
             Self::TruncatedDodecahedron => {
-                // Although the derivation is correct, this orientation is particularly unstable.
-                // Even precise values calculated at a higher precision only satisfy the edge lengths.
                 let f0 = zero();
                 let f1 = C::one();
                 let f2 = f1 + f1;
-                let f3 = f2 + f1;
                 let f5 = f2 + f2 + f1;
                 let fh = f1 / f2;
                 let f3q = fh + fh * fh;
                 let sr5 = f5.sqrt();
                 let dphi = f1 + sr5;
                 let phi = fh * dphi;
-                let phi2 = fh * (f3 + sr5);
+                let phi2 = phi + f1;
                 let phi3 = f2 + sr5;
                 let pentagon = Polygon::new(5);
-                //let decagon = Polygon::new(10);
                 let pent_radius: C = pentagon.radius();
                 let pent_center: C = pentagon.perpendicular_bisector();
                 let pent_middle: C = pentagon.middle();
-                let dec_radius = phi;//decagon.radius::<C>();
-                // This artificial error is so that the first vertex has the midpoint calculated radius.
-                let dec_center = pentagon.height::<C>() + C::epsilon();//decagon.perpendicular_bisector::<C>();
+                let dec_radius: C = pentagon.width();
+                // Although the derivation is correct, this orientation is particularly unstable.
+                // Even precise values calculated at a higher precision only satisfy the edge lengths.
+                // This artificial error ensures the first vertex has the midpoint calculated radius.
+                let dec_center = pentagon.height::<C>() + fh * C::epsilon();
                 let steep = (C::PI() * f2 / f5).sin();
-                let gradual = (C::PI() / f5).sin();
-                let pih = (phi2 + f1) * dec_center - fh * gradual;
-                let prr = pent_radius / dec_center;//f1 - f1 / sr5;
-                let pcr = pent_center / dec_center;//f1 / sr5;
-                let top_height = prr * pih - f2 * C::epsilon();
-                let bot_height = pcr * pih + fh * gradual - C::epsilon();
-                let ring = fh * (f1 - fh * fh * phi2 - (top_height - bot_height).powi(2)).sqrt();
-                let tri_inner = ring + (f3q - (top_height - dphi * pent_radius).powi(2)).sqrt();
-                let tri_outer = tri_inner + (f1 - ((dphi - phi2) * pent_radius).powi(2)).sqrt();
-                let dec_outer = tri_outer + (f3q - (phi2 * pent_radius - dec_center).powi(2)).sqrt()
-                    - f2 * C::epsilon();
-                let ph2pr = phi2 * pent_radius;
-                let ph2pc = phi2 * pent_center;
-                let ph2pm = fh * (f2 * phi2 * pent_middle - C::epsilon());
-                let dphpr = dphi * pent_radius;
-                let dphpc = dphi * pent_center;
-                let dphpm = dphi * pent_middle - C::epsilon();
-                let top_next = top_height - phi2 * gradual + C::epsilon();
-                let bot_next = bot_height - gradual + C::epsilon();
+                let decagon = IsogonalDecagon::new(f1, phi2);
                 // Both equivalent expressions have errors such that the exact value is between them.
-                let mid_height = top_next - steep - fh * ((top_next - steep) - (phi2 * steep - bot_next));
-                let mid_width = fh * fh * (f5 + f3 * sr5);
-                let hph2 = fh * phi2;
-                let hph3 = fh * phi3;
+                let decagon_middle_height = fh * (decagon.upper_height() + phi * steep - decagon.lower_height());
+                // This artifical error fixes some edges.
+                let decagon_upper_height = decagon.upper_height() + fh * C::epsilon();
+                let ring = fh * decagon.anti_distance(f1);
+                let tri_inner = ring + (f3q - (decagon.top_height() - dphi * pent_radius).powi(2)).sqrt();
+                let tri_outer = tri_inner + (f1 - ((dphi - phi2) * pent_radius).powi(2)).sqrt();
+                let dec_outer = tri_outer + (f3q - (phi2 * pent_radius - pentagon.height()).powi(2)).sqrt();
 
                 vec![
                     [-fh, dec_center, dec_outer],
                     [fh, dec_center, dec_outer],
-                    [-hph2, steep, dec_outer],
-                    [hph2, steep, dec_outer],
+                    [-fh * phi2, steep, dec_outer],
+                    [fh * phi2, steep, dec_outer],
                     [-dec_radius, f0, dec_outer],
                     [dec_radius, f0, dec_outer],
-                    [-hph2, -steep, dec_outer],
-                    [hph2, -steep, dec_outer],
+                    [-fh * phi2, -steep, dec_outer],
+                    [fh * phi2, -steep, dec_outer],
                     [-fh, -dec_center, dec_outer],
                     [fh, -dec_center, dec_outer],
-                    [f0, ph2pr, tri_outer],
-                    [-hph3, ph2pm, tri_outer],
-                    [hph3, ph2pm, tri_outer],
-                    [-hph2, -ph2pc, tri_outer],
-                    [hph2, -ph2pc, tri_outer],
-                    [f0, dphpr, tri_inner],
-                    [-phi2, dphpm, tri_inner],
-                    [phi2, dphpm, tri_inner],
-                    [-phi, -dphpc, tri_inner],
-                    [phi, -dphpc, tri_inner],
-                    [-fh, top_height, ring],
-                    [fh, top_height, ring],
-                    [-phi2, top_next, ring],
-                    [phi2, top_next, ring],
-                    [-mid_width, mid_height, ring],
-                    [mid_width, mid_height, ring],
-                    [-hph3, -bot_next, ring],
-                    [hph3, -bot_next, ring],
-                    [-hph2, -bot_height, ring],
-                    [hph2, -bot_height, ring],
-                    [-hph2, bot_height, -ring],
-                    [hph2, bot_height, -ring],
-                    [-hph3, bot_next, -ring],
-                    [hph3, bot_next, -ring],
-                    [-mid_width, -mid_height, -ring],
-                    [mid_width, -mid_height, -ring],
-                    [-phi2, -top_next, -ring],
-                    [phi2, -top_next, -ring],
-                    [-fh, -top_height, -ring],
-                    [fh, -top_height, -ring],
-                    [-phi, dphpc, -tri_inner],
-                    [phi, dphpc, -tri_inner],
-                    [-phi2, -dphpm, -tri_inner],
-                    [phi2, -dphpm, -tri_inner],
-                    [f0, -dphpr, -tri_inner],
-                    [-hph2, ph2pc, -tri_outer],
-                    [hph2, ph2pc, -tri_outer],
-                    [-hph3, -ph2pm, -tri_outer],
-                    [hph3, -ph2pm, -tri_outer],
-                    [f0, -ph2pr, -tri_outer],
+                    [f0, phi2 * pent_radius, tri_outer],
+                    [-fh * phi3, phi2 * pent_middle, tri_outer],
+                    [fh * phi3, phi2 * pent_middle, tri_outer],
+                    [-fh * phi2, -phi2 * pent_center, tri_outer],
+                    [fh * phi2, -phi2 * pent_center, tri_outer],
+                    [f0, dphi * pent_radius, tri_inner],
+                    [-phi2, dphi * pent_middle, tri_inner],
+                    [phi2, dphi * pent_middle, tri_inner],
+                    [-phi, -dphi * pent_center, tri_inner],
+                    [phi, -dphi * pent_center, tri_inner],
+                    [-decagon.top_width(), decagon.top_height(), ring],
+                    [decagon.top_width(), decagon.top_height(), ring],
+                    [-decagon.upper_width(), decagon_upper_height, ring],
+                    [decagon.upper_width(), decagon_upper_height, ring],
+                    [-decagon.middle_width(), decagon_middle_height, ring],
+                    [decagon.middle_width(), decagon_middle_height, ring],
+                    [-decagon.lower_width(), -decagon.lower_height(), ring],
+                    [decagon.lower_width(), -decagon.lower_height(), ring],
+                    [-decagon.bottom_width(), -decagon.bottom_height(), ring],
+                    [decagon.bottom_width(), -decagon.bottom_height(), ring],
+                    [-decagon.bottom_width(), decagon.bottom_height(), -ring],
+                    [decagon.bottom_width(), decagon.bottom_height(), -ring],
+                    [-decagon.lower_width(), decagon.lower_height(), -ring],
+                    [decagon.lower_width(), decagon.lower_height(), -ring],
+                    [-decagon.middle_width(), -decagon_middle_height, -ring],
+                    [decagon.middle_width(), -decagon_middle_height, -ring],
+                    [-decagon.upper_width(), -decagon_upper_height, -ring],
+                    [decagon.upper_width(), -decagon_upper_height, -ring],
+                    [-decagon.top_width(), -decagon.top_height(), -ring],
+                    [decagon.top_width(), -decagon.top_height(), -ring],
+                    [-phi, dphi * pent_center, -tri_inner],
+                    [phi, dphi * pent_center, -tri_inner],
+                    [-phi2, -dphi * pent_middle, -tri_inner],
+                    [phi2, -dphi * pent_middle, -tri_inner],
+                    [f0, -dphi * pent_radius, -tri_inner],
+                    [-fh * phi2, phi2 * pent_center, -tri_outer],
+                    [fh * phi2, phi2 * pent_center, -tri_outer],
+                    [-fh * phi3, -phi2 * pent_middle, -tri_outer],
+                    [fh * phi3, -phi2 * pent_middle, -tri_outer],
+                    [f0, -phi2 * pent_radius, -tri_outer],
                     [-fh, dec_center, -dec_outer],
                     [fh, dec_center, -dec_outer],
-                    [-hph2, steep, -dec_outer],
-                    [hph2, steep, -dec_outer],
+                    [-fh * phi2, steep, -dec_outer],
+                    [fh * phi2, steep, -dec_outer],
                     [-dec_radius, f0, -dec_outer],
                     [dec_radius, f0, -dec_outer],
-                    [-hph2, -steep, -dec_outer],
-                    [hph2, -steep, -dec_outer],
+                    [-fh * phi2, -steep, -dec_outer],
+                    [fh * phi2, -steep, -dec_outer],
                     [-fh, -dec_center, -dec_outer],
                     [fh, -dec_center, -dec_outer],
                 ]
@@ -491,7 +474,6 @@ impl Polyhedral for ArchimedeanSolid {
                 let f0 = zero();
                 let f1 = C::one();
                 let f2 = f1 + f1;
-                let f3 = f2 + f1;
                 let f5 = f2 + f2 + f1;
                 let fh = f1 / f2;
                 let f3q = fh + fh * fh;
@@ -500,34 +482,15 @@ impl Polyhedral for ArchimedeanSolid {
                 let pentagon = Polygon::new(5);
                 let pent_radius: C = pentagon.radius();
                 let pent_center: C = pentagon.perpendicular_bisector();
-                let pent_middle = pentagon.middle::<C>() - fh * fh * C::epsilon();
+                let pent_middle: C = pentagon.middle();
                 let pent_width: C = pentagon.half_width();
-                let dec_center: C = pentagon.height();
-                let steep = (C::PI() * f2 / f5).sin();
-                let gradual = (C::PI() / f5).sin();
-                let prr = pent_radius / dec_center;//f1 - f1 / sr5;
-                let pcr = pent_center / dec_center;//f1 / sr5;
-                let oiph = (phi + f1) * dec_center - pent_width * gradual;
-                let oth = prr * oiph;
-                let obh = pcr * oiph + pent_width * gradual;
-                let otn = oth - gradual;
-                let obn = obh - phi * gradual;
-                let omh = obn - steep;//otn - phi * steep;
-                let omw = fh * (f2 + sr5);
-                let obnw = fh * fh * (f5 + sr5);
-                let iiph = f3 * dec_center - fh * gradual;
-                let ith = prr * iiph;
-                // The situation in this shape is much better than the Truncated Dodecahedron.
-                // The natural error of the `prr` and `pcr` expressions fixes the edge lengths.
+                let outer_dec = IsogonalDecagon::new(phi, f1);
+                let inner_dec = IsogonalDecagon::new(f1, f2);
                 // The artificial error added here fixes the vertex radii.
-                let ibh = pcr * iiph + fh * gradual + C::epsilon();
-                let itn = ith - f2 * gradual;
-                let ibn = ibh - gradual;
-                let imh = itn - steep;//ibn - f2 * steep;
-                let imw = fh * fh * (f3 + f3 * sr5);
-                let ring = fh * (f3q - (ith - ibh).powi(2)).sqrt();
-                let hex_inner = ring + (f1 - (fh / phi).powi(2) - (imh + omh).powi(2)).sqrt();
-                let hex_outer = hex_inner + (f3q - (obh - f2 * pent_center).powi(2)).sqrt();
+                let inner_bottom_height = inner_dec.bottom_height() + C::epsilon();
+                let ring = fh * inner_dec.anti_distance(f1);
+                let hex_inner = ring + inner_dec.middle_distance(outer_dec);
+                let hex_outer = hex_inner + (f3q - (outer_dec.bottom_height() - f2 * pent_center).powi(2)).sqrt();
                 let pent_outer = hex_outer + (f1 - pent_radius.powi(2)).sqrt();
 
                 vec![
@@ -541,46 +504,46 @@ impl Polyhedral for ArchimedeanSolid {
                     [phi, f2 * pent_middle, hex_outer],
                     [-f1, -f2 * pent_center, hex_outer],
                     [f1, -f2 * pent_center, hex_outer],
-                    [-fh * phi, oth, hex_inner],
-                    [fh * phi, oth, hex_inner],
-                    [-phi, otn, hex_inner],
-                    [phi, otn, hex_inner],
-                    [-omw, -omh, hex_inner],
-                    [omw, -omh, hex_inner],
-                    [-obnw, -obn, hex_inner],
-                    [obnw, -obn, hex_inner],
-                    [-fh, -obh, hex_inner],
-                    [fh, -obh, hex_inner],
-                    [-fh, ith, ring],
-                    [fh, ith, ring],
-                    [-omw, itn, ring],
-                    [omw, itn, ring],
-                    [-imw, imh, ring],
-                    [imw, imh, ring],
-                    [-obnw, -ibn, ring],
-                    [obnw, -ibn, ring],
-                    [-f1, -ibh, ring],
-                    [f1, -ibh, ring],
-                    [-f1, ibh, -ring],
-                    [f1, ibh, -ring],
-                    [-obnw, ibn, -ring],
-                    [obnw, ibn, -ring],
-                    [-imw, -imh, -ring],
-                    [imw, -imh, -ring],
-                    [-omw, -itn, -ring],
-                    [omw, -itn, -ring],
-                    [-fh, -ith, -ring],
-                    [fh, -ith, -ring],
-                    [-fh, obh, -hex_inner],
-                    [fh, obh, -hex_inner],
-                    [-obnw, obn, -hex_inner],
-                    [obnw, obn, -hex_inner],
-                    [-omw, omh, -hex_inner],
-                    [omw, omh, -hex_inner],
-                    [-phi, -otn, -hex_inner],
-                    [phi, -otn, -hex_inner],
-                    [-fh * phi, -oth, -hex_inner],
-                    [fh * phi, -oth, -hex_inner],
+                    [-outer_dec.top_width(), outer_dec.top_height(), hex_inner],
+                    [outer_dec.top_width(), outer_dec.top_height(), hex_inner],
+                    [-outer_dec.upper_width(), outer_dec.upper_height(), hex_inner],
+                    [outer_dec.upper_width(), outer_dec.upper_height(), hex_inner],
+                    [-outer_dec.middle_width(), outer_dec.middle_height(), hex_inner],
+                    [outer_dec.middle_width(), outer_dec.middle_height(), hex_inner],
+                    [-outer_dec.lower_width(), -outer_dec.lower_height(), hex_inner],
+                    [outer_dec.lower_width(), -outer_dec.lower_height(), hex_inner],
+                    [-outer_dec.bottom_width(), -outer_dec.bottom_height(), hex_inner],
+                    [outer_dec.bottom_width(), -outer_dec.bottom_height(), hex_inner],
+                    [-inner_dec.top_width(), inner_dec.top_height(), ring],
+                    [inner_dec.top_width(), inner_dec.top_height(), ring],
+                    [-inner_dec.upper_width(), inner_dec.upper_height(), ring],
+                    [inner_dec.upper_width(), inner_dec.upper_height(), ring],
+                    [-inner_dec.middle_width(), inner_dec.middle_height(), ring],
+                    [inner_dec.middle_width(), inner_dec.middle_height(), ring],
+                    [-inner_dec.lower_width(), -inner_dec.lower_height(), ring],
+                    [inner_dec.lower_width(), -inner_dec.lower_height(), ring],
+                    [-inner_dec.bottom_width(), -inner_bottom_height, ring],
+                    [inner_dec.bottom_width(), -inner_bottom_height, ring],
+                    [-inner_dec.bottom_width(), inner_bottom_height, -ring],
+                    [inner_dec.bottom_width(), inner_bottom_height, -ring],
+                    [-inner_dec.lower_width(), inner_dec.lower_height(), -ring],
+                    [inner_dec.lower_width(), inner_dec.lower_height(), -ring],
+                    [-inner_dec.middle_width(), -inner_dec.middle_height(), -ring],
+                    [inner_dec.middle_width(), -inner_dec.middle_height(), -ring],
+                    [-inner_dec.upper_width(), -inner_dec.upper_height(), -ring],
+                    [inner_dec.upper_width(), -inner_dec.upper_height(), -ring],
+                    [-inner_dec.top_width(), -inner_dec.top_height(), -ring],
+                    [inner_dec.top_width(), -inner_dec.top_height(), -ring],
+                    [-outer_dec.bottom_width(), outer_dec.bottom_height(), -hex_inner],
+                    [outer_dec.bottom_width(), outer_dec.bottom_height(), -hex_inner],
+                    [-outer_dec.lower_width(), outer_dec.lower_height(), -hex_inner],
+                    [outer_dec.lower_width(), outer_dec.lower_height(), -hex_inner],
+                    [-outer_dec.middle_width(), -outer_dec.middle_height(), -hex_inner],
+                    [outer_dec.middle_width(), -outer_dec.middle_height(), -hex_inner],
+                    [-outer_dec.upper_width(), -outer_dec.upper_height(), -hex_inner],
+                    [outer_dec.upper_width(), -outer_dec.upper_height(), -hex_inner],
+                    [-outer_dec.top_width(), -outer_dec.top_height(), -hex_inner],
+                    [outer_dec.top_width(), -outer_dec.top_height(), -hex_inner],
                     [-f1, f2 * pent_center, -hex_outer],
                     [f1, f2 * pent_center, -hex_outer],
                     [-phi, -f2 * pent_middle, -hex_outer],
@@ -601,10 +564,8 @@ impl Polyhedral for ArchimedeanSolid {
                 let fh = f1 / f2;
                 let sr5 = f5.sqrt();
                 let phi = fh * (f1 + sr5);
-                let hphi = fh * phi;
                 let phi2 = phi + f1;
-                let hphi2 = fh * phi2;//fh * fh * (f3 + sr5);
-                let hphi2ph = fh * fh * (f5 + sr5);
+                let hphi2 = fh * phi2;
                 let hphi3 = f1 + fh * sr5;
                 let pentagon = Polygon::new(5);
                 let pent_radius: C = pentagon.radius();
@@ -612,22 +573,15 @@ impl Polyhedral for ArchimedeanSolid {
                 let pent_center: C = pentagon.perpendicular_bisector();
                 let pent_width: C = pentagon.half_width();
                 let dec_center: C = pentagon.height();
-                let gradual = (C::PI() / f5).sin();
                 let steep = (C::PI() * f2 / f5).sin();
-                let prr = pent_radius / dec_center;//f1 - f1 / sr5;
-                let pcr = pent_center / dec_center;//f1 / sr5;
-                let pih = (phi + f1) * dec_center - fh * gradual;
-                let top_height = prr * pih;
-                let bot_height = pcr * pih + fh * gradual;
-                let top_next = top_height - phi * gradual;
-                let bot_next = bot_height - gradual;
-                let mid_height = top_next - steep;//bot_next - phi * steep;
-                let mid_width = fh * (f2 + sr5);
+                let decagon = IsogonalDecagon::new(f1, phi);
                 let ring = fh * (f2 - hphi2.powi(2) - (phi2 * (pent_radius - pent_center)).powi(2)).sqrt();
-                let dec_inner = ring + (f1 - fh * hphi2 - (phi2 * pent_radius - bot_height).powi(2)).sqrt();
-                let dec_outer = dec_inner + (f1 - (top_height - dec_center).powi(2)).sqrt();
-                // The situation in this shape is similar to the Truncated Icosahedron.
-                let pent_outer = dec_outer + (f1 - (dec_center - pent_center).powi(2)).sqrt() + f2 * C::epsilon();
+                let pent_dec_height_diff = phi2 * pent_radius - decagon.bottom_height();
+                let dec_inner = ring + (f1 - fh * hphi2 - pent_dec_height_diff.powi(2)).sqrt();
+                let dec_outer = dec_inner + (f1 - (decagon.top_height() - dec_center).powi(2)).sqrt();
+                // The artificial error added here fixes the vertex radii.
+                let error = (f1 + C::epsilon()) * C::epsilon();
+                let pent_outer = dec_outer + (f1 - (dec_center - pent_center).powi(2)).sqrt() + error;
 
                 vec![
                     [f0, pent_radius, pent_outer],
@@ -645,16 +599,16 @@ impl Polyhedral for ArchimedeanSolid {
                     [hphi2, -steep, dec_outer],
                     [-fh, -dec_center, dec_outer],
                     [fh, -dec_center, dec_outer],
-                    [-fh, top_height, dec_inner],
-                    [fh, top_height, dec_inner],
-                    [-hphi2ph, top_next, dec_inner],
-                    [hphi2ph, top_next, dec_inner],
-                    [-mid_width, mid_height, dec_inner],
-                    [mid_width, mid_height, dec_inner],
-                    [-phi, -bot_next, dec_inner],
-                    [phi, -bot_next, dec_inner],
-                    [-hphi, -bot_height, dec_inner],
-                    [hphi, -bot_height, dec_inner],
+                    [-decagon.top_width(), decagon.top_height(), dec_inner],
+                    [decagon.top_width(), decagon.top_height(), dec_inner],
+                    [-decagon.upper_width(), decagon.upper_height(), dec_inner],
+                    [decagon.upper_width(), decagon.upper_height(), dec_inner],
+                    [-decagon.middle_width(), decagon.middle_height(), dec_inner],
+                    [decagon.middle_width(), decagon.middle_height(), dec_inner],
+                    [-decagon.lower_width(), -decagon.lower_height(), dec_inner],
+                    [decagon.lower_width(), -decagon.lower_height(), dec_inner],
+                    [-decagon.bottom_width(), -decagon.bottom_height(), dec_inner],
+                    [decagon.bottom_width(), -decagon.bottom_height(), dec_inner],
                     [-hphi2, phi2 * pent_center, ring],
                     [hphi2, phi2 * pent_center, ring],
                     [-hphi3, -phi2 * pent_middle, ring],
@@ -665,16 +619,16 @@ impl Polyhedral for ArchimedeanSolid {
                     [hphi3, phi2 * pent_middle, -ring],
                     [-hphi2, -phi2 * pent_center, -ring],
                     [hphi2, -phi2 * pent_center, -ring],
-                    [-hphi, bot_height, -dec_inner],
-                    [hphi, bot_height, -dec_inner],
-                    [-phi, bot_next, -dec_inner],
-                    [phi, bot_next, -dec_inner],
-                    [-mid_width, -mid_height, -dec_inner],
-                    [mid_width, -mid_height, -dec_inner],
-                    [-hphi2ph, -top_next, -dec_inner],
-                    [hphi2ph, -top_next, -dec_inner],
-                    [-fh, -top_height, -dec_inner],
-                    [fh, -top_height, -dec_inner],
+                    [-decagon.bottom_width(), decagon.bottom_height(), -dec_inner],
+                    [decagon.bottom_width(), decagon.bottom_height(), -dec_inner],
+                    [-decagon.lower_width(), decagon.lower_height(), -dec_inner],
+                    [decagon.lower_width(), decagon.lower_height(), -dec_inner],
+                    [-decagon.middle_width(), -decagon.middle_height(), -dec_inner],
+                    [decagon.middle_width(), -decagon.middle_height(), -dec_inner],
+                    [-decagon.upper_width(), -decagon.upper_height(), -dec_inner],
+                    [decagon.upper_width(), -decagon.upper_height(), -dec_inner],
+                    [-decagon.top_width(), -decagon.top_height(), -dec_inner],
+                    [decagon.top_width(), -decagon.top_height(), -dec_inner],
                     [-fh, dec_center, -dec_outer],
                     [fh, dec_center, -dec_outer],
                     [-hphi2, steep, -dec_outer],
@@ -696,75 +650,29 @@ impl Polyhedral for ArchimedeanSolid {
                 let f0 = zero();
                 let f1 = C::one();
                 let f2 = f1 + f1;
-                let f3 = f2 + f1;
-                let f5 = f3 + f2;
+                let f5 = f2 + f2 + f1;
                 let fh = f1 / f2;
                 let sr5 = f5.sqrt();
                 let phi = fh * (f1 + sr5);
                 let dphi = phi + phi;
                 let phi2 = phi + f1;
-                let phi2ph = phi2 + fh;
                 let hphi2 = fh * phi2;
-                let hphi2pphi = hphi2 + phi;
-                let hphi3 = fh * (f2 + sr5);
-                let hphi3p1 = hphi3 + f1;
-                let hphip1 = fh * phi + f1;
-                let h3phi = fh * (phi + phi + phi);
                 let pentagon = Polygon::new(5);
-                let pent_radius: C = pentagon.radius();
-                let pent_center: C = pentagon.perpendicular_bisector();
                 let dec_center: C = pentagon.height();
-                let gradual = (C::PI() / f5).sin();
-                let hphi = (C::PI() / f5).cos();//fh * fh * (sr5 + f1);
                 let steep = (C::PI() * f2 / f5).sin();
-                let hrphi = (C::PI() * f2 / f5).cos();//fh * fh * (sr5 - f1);
-                let prr = pent_radius / dec_center;//f1 - f1 / sr5;
-                let pcr = pent_center / dec_center;//f1 / sr5;
-                let oiph = f3 * dec_center - fh * gradual;
-                let oth = prr * oiph;
-                let obh = pcr * oiph + fh * gradual;
-                let otn = oth - f2 * gradual;
-                let obn = obh - gradual;
-                let omh = otn - steep;//obn - f2 * steep;
-                let omw = f3 * hphi;
-                let piph = (phi + f2) * dec_center - hphi2 * gradual;
-                let pth = prr * piph;
-                let pbh = pcr * piph + hphi2 * gradual;
-                let ptn = pth - gradual;
-                let pbn = pbh - phi2 * gradual;
-                let pmh = pbn - steep;//ptn - (phi + f1) * steep;
-                let pmw = (phi + f2) * hphi;
-                let miph = (f2 + sr5) * dec_center - phi * gradual;
-                let mth = prr * miph;
-                let mbh = pcr * miph + phi * gradual;
-                let mtn = mth - gradual;
-                let mbn = mbh - dphi * gradual;
-                let mmh = mbn - steep;//mtn - dphi * steep;
-                let mmw = (f2 + sr5) * hphi;
-                let qiph = (phi + f3) * dec_center - hphi2 * gradual;
-                let qth = prr * qiph;
-                let qbh = pcr * qiph + hphi2 * gradual;
-                let qtn = qth - f2 * gradual;
-                let qbn = qbh - phi2 * gradual;
-                let qmh = qbn - f2 * steep;//qtn - phi2 * steep;
-                let qmw = (phi + f3) * hphi;
-                let side = phi + f2;//((omw + fh).powi(2) + (oth - omh).powi(2)).sqrt();
-                let iiph = (side + f1) * dec_center - fh * gradual;
-                let ith = prr * iiph;
-                let ibh = pcr * iiph + fh * gradual;
-                let itn = ith - side * gradual;
-                // Even exact values fail uniform radii, but this single change fixes the edges.
-                let ibn = ibh - gradual - (f1 + C::epsilon()) * C::epsilon();
-                let imh = itn - steep;//ibn - side * steep;
-                let itw = fh + side * hphi;
-                let imw = (side + f1) * hphi;
-                let ibw = fh * side + hphi;
-                let irreg_inner = fh * (f2 - hphi2.powi(2) - (ith - ibh).powi(2)).sqrt();
-                let next_inner = irreg_inner + (f1 - hphi.powi(2) - (ith - qth).powi(2)).sqrt();
-                let irreg_middle = next_inner + (f1 - hrphi.powi(2) - (qth - mth).powi(2)).sqrt();
-                let next_outer = irreg_middle + (f1 - hrphi.powi(2) - (mth - pth).powi(2)).sqrt();
-                let irreg_outer = next_outer + (f1 - hphi.powi(2) - (pth - oth).powi(2)).sqrt();
-                let dec_outer = irreg_outer + (f1 - (oth - dec_center).powi(2)).sqrt();
+                let outer_dec = IsogonalDecagon::new(f1, f2);
+                let inout_dec = IsogonalDecagon::new(phi2, f1);
+                let mid_dec = IsogonalDecagon::new(dphi, f1);
+                let outin_dec = IsogonalDecagon::new(phi2, f2);
+                let inner_dec = IsogonalDecagon::new(f1, phi + f2);
+                // With this orientation even exact values fail uniform radii, but this fixes the edges.
+                let inner_lower_height = inner_dec.lower_height() - (f1 + C::epsilon()) * C::epsilon();
+                let irreg_inner = fh * inner_dec.anti_distance(f2);
+                let next_inner = irreg_inner + inner_dec.top_distance(outin_dec);
+                let irreg_middle = next_inner + outin_dec.top_distance(mid_dec);
+                let next_outer = irreg_middle + mid_dec.top_distance(inout_dec);
+                let irreg_outer = next_outer + inout_dec.top_distance(outer_dec);
+                let dec_outer = irreg_outer + (f1 - (outer_dec.top_height() - dec_center).powi(2)).sqrt();
 
                 vec![
                     [-fh, dec_center, dec_outer],
@@ -777,106 +685,106 @@ impl Polyhedral for ArchimedeanSolid {
                     [hphi2, -steep, dec_outer],
                     [-fh, -dec_center, dec_outer],
                     [fh, -dec_center, dec_outer],
-                    [-fh, oth, irreg_outer],
-                    [fh, oth, irreg_outer],
-                    [-hphi3, otn, irreg_outer],
-                    [hphi3, otn, irreg_outer],
-                    [-omw, omh, irreg_outer],
-                    [omw, omh, irreg_outer],
-                    [-hphip1, -obn, irreg_outer],
-                    [hphip1, -obn, irreg_outer],
-                    [-f1, -obh, irreg_outer],
-                    [f1, -obh, irreg_outer],
-                    [-hphi2, pth, next_outer],
-                    [hphi2, pth, next_outer],
-                    [-hphi3, ptn, next_outer],
-                    [hphi3, ptn, next_outer],
-                    [-pmw, -pmh, next_outer],
-                    [pmw, -pmh, next_outer],
-                    [-phi2, -pbn, next_outer],
-                    [phi2, -pbn, next_outer],
-                    [-fh, -pbh, next_outer],
-                    [fh, -pbh, next_outer],
-                    [-phi, mth, irreg_middle],
-                    [phi, mth, irreg_middle],
-                    [-h3phi, mtn, irreg_middle],
-                    [h3phi, mtn, irreg_middle],
-                    [-mmw, -mmh, irreg_middle],
-                    [mmw, -mmh, irreg_middle],
-                    [-phi2ph, -mbn, irreg_middle],
-                    [phi2ph, -mbn, irreg_middle],
-                    [-fh, -mbh, irreg_middle],
-                    [fh, -mbh, irreg_middle],
-                    [-hphi2, qth, next_inner],
-                    [hphi2, qth, next_inner],
-                    [-hphi2pphi, qtn, next_inner],
-                    [hphi2pphi, qtn, next_inner],
-                    [-qmw, -qmh, next_inner],
-                    [qmw, -qmh, next_inner],
-                    [-hphi3p1, -qbn, next_inner],
-                    [hphi3p1, -qbn, next_inner],
-                    [-f1, -qbh, next_inner],
-                    [f1, -qbh, next_inner],
-                    [-fh, ith, irreg_inner],
-                    [fh, ith, irreg_inner],
-                    [-itw, itn, irreg_inner],
-                    [itw, itn, irreg_inner],
-                    [-imw, imh, irreg_inner],
-                    [imw, imh, irreg_inner],
-                    [-ibw, -ibn, irreg_inner],
-                    [ibw, -ibn, irreg_inner],
-                    [-fh * side, -ibh, irreg_inner],
-                    [fh * side, -ibh, irreg_inner],
-                    [-fh * side, ibh, -irreg_inner],
-                    [fh * side, ibh, -irreg_inner],
-                    [-ibw, ibn, -irreg_inner],
-                    [ibw, ibn, -irreg_inner],
-                    [-imw, -imh, -irreg_inner],
-                    [imw, -imh, -irreg_inner],
-                    [-itw, -itn, -irreg_inner],
-                    [itw, -itn, -irreg_inner],
-                    [-fh, -ith, -irreg_inner],
-                    [fh, -ith, -irreg_inner],
-                    [-f1, qbh, -next_inner],
-                    [f1, qbh, -next_inner],
-                    [-hphi3p1, qbn, -next_inner],
-                    [hphi3p1, qbn, -next_inner],
-                    [-qmw, qmh, -next_inner],
-                    [qmw, qmh, -next_inner],
-                    [-hphi2pphi, -qtn, -next_inner],
-                    [hphi2pphi, -qtn, -next_inner],
-                    [-hphi2, -qth, -next_inner],
-                    [hphi2, -qth, -next_inner],
-                    [-fh, mbh, -irreg_middle],
-                    [fh, mbh, -irreg_middle],
-                    [-phi2ph, mbn, -irreg_middle],
-                    [phi2ph, mbn, -irreg_middle],
-                    [-mmw, mmh, -irreg_middle],
-                    [mmw, mmh, -irreg_middle],
-                    [-h3phi, -mtn, -irreg_middle],
-                    [h3phi, -mtn, -irreg_middle],
-                    [-phi, -mth, -irreg_middle],
-                    [phi, -mth, -irreg_middle],
-                    [-fh, pbh, -next_outer],
-                    [fh, pbh, -next_outer],
-                    [-phi2, pbn, -next_outer],
-                    [phi2, pbn, -next_outer],
-                    [-pmw, pmh, -next_outer],
-                    [pmw, pmh, -next_outer],
-                    [-hphi3, -ptn, -next_outer],
-                    [hphi3, -ptn, -next_outer],
-                    [-hphi2, -pth, -next_outer],
-                    [hphi2, -pth, -next_outer],
-                    [-f1, obh, -irreg_outer],
-                    [f1, obh, -irreg_outer],
-                    [-hphip1, obn, -irreg_outer],
-                    [hphip1, obn, -irreg_outer],
-                    [-omw, -omh, -irreg_outer],
-                    [omw, -omh, -irreg_outer],
-                    [-hphi3, -otn, -irreg_outer],
-                    [hphi3, -otn, -irreg_outer],
-                    [-fh, -oth, -irreg_outer],
-                    [fh, -oth, -irreg_outer],
+                    [-outer_dec.top_width(), outer_dec.top_height(), irreg_outer],
+                    [outer_dec.top_width(), outer_dec.top_height(), irreg_outer],
+                    [-outer_dec.upper_width(), outer_dec.upper_height(), irreg_outer],
+                    [outer_dec.upper_width(), outer_dec.upper_height(), irreg_outer],
+                    [-outer_dec.middle_width(), outer_dec.middle_height(), irreg_outer],
+                    [outer_dec.middle_width(), outer_dec.middle_height(), irreg_outer],
+                    [-outer_dec.lower_width(), -outer_dec.lower_height(), irreg_outer],
+                    [outer_dec.lower_width(), -outer_dec.lower_height(), irreg_outer],
+                    [-outer_dec.bottom_width(), -outer_dec.bottom_height(), irreg_outer],
+                    [outer_dec.bottom_width(), -outer_dec.bottom_height(), irreg_outer],
+                    [-inout_dec.top_width(), inout_dec.top_height(), next_outer],
+                    [inout_dec.top_width(), inout_dec.top_height(), next_outer],
+                    [-inout_dec.upper_width(), inout_dec.upper_height(), next_outer],
+                    [inout_dec.upper_width(), inout_dec.upper_height(), next_outer],
+                    [-inout_dec.middle_width(), inout_dec.middle_height(), next_outer],
+                    [inout_dec.middle_width(), inout_dec.middle_height(), next_outer],
+                    [-inout_dec.lower_width(), -inout_dec.lower_height(), next_outer],
+                    [inout_dec.lower_width(), -inout_dec.lower_height(), next_outer],
+                    [-inout_dec.bottom_width(), -inout_dec.bottom_height(), next_outer],
+                    [inout_dec.bottom_width(), -inout_dec.bottom_height(), next_outer],
+                    [-mid_dec.top_width(), mid_dec.top_height(), irreg_middle],
+                    [mid_dec.top_width(), mid_dec.top_height(), irreg_middle],
+                    [-mid_dec.upper_width(), mid_dec.upper_height(), irreg_middle],
+                    [mid_dec.upper_width(), mid_dec.upper_height(), irreg_middle],
+                    [-mid_dec.middle_width(), mid_dec.middle_height(), irreg_middle],
+                    [mid_dec.middle_width(), mid_dec.middle_height(), irreg_middle],
+                    [-mid_dec.lower_width(), -mid_dec.lower_height(), irreg_middle],
+                    [mid_dec.lower_width(), -mid_dec.lower_height(), irreg_middle],
+                    [-mid_dec.bottom_width(), -mid_dec.bottom_height(), irreg_middle],
+                    [mid_dec.bottom_width(), -mid_dec.bottom_height(), irreg_middle],
+                    [-outin_dec.top_width(), outin_dec.top_height(), next_inner],
+                    [outin_dec.top_width(), outin_dec.top_height(), next_inner],
+                    [-outin_dec.upper_width(), outin_dec.upper_height(), next_inner],
+                    [outin_dec.upper_width(), outin_dec.upper_height(), next_inner],
+                    [-outin_dec.middle_width(), outin_dec.middle_height(), next_inner],
+                    [outin_dec.middle_width(), outin_dec.middle_height(), next_inner],
+                    [-outin_dec.lower_width(), -outin_dec.lower_height(), next_inner],
+                    [outin_dec.lower_width(), -outin_dec.lower_height(), next_inner],
+                    [-outin_dec.bottom_width(), -outin_dec.bottom_height(), next_inner],
+                    [outin_dec.bottom_width(), -outin_dec.bottom_height(), next_inner],
+                    [-inner_dec.top_width(), inner_dec.top_height(), irreg_inner],
+                    [inner_dec.top_width(), inner_dec.top_height(), irreg_inner],
+                    [-inner_dec.upper_width(), inner_dec.upper_height(), irreg_inner],
+                    [inner_dec.upper_width(), inner_dec.upper_height(), irreg_inner],
+                    [-inner_dec.middle_width(), inner_dec.middle_height(), irreg_inner],
+                    [inner_dec.middle_width(), inner_dec.middle_height(), irreg_inner],
+                    [-inner_dec.lower_width(), -inner_lower_height, irreg_inner],
+                    [inner_dec.lower_width(), -inner_lower_height, irreg_inner],
+                    [-inner_dec.bottom_width(), -inner_dec.bottom_height(), irreg_inner],
+                    [inner_dec.bottom_width(), -inner_dec.bottom_height(), irreg_inner],
+                    [-inner_dec.bottom_width(), inner_dec.bottom_height(), -irreg_inner],
+                    [inner_dec.bottom_width(), inner_dec.bottom_height(), -irreg_inner],
+                    [-inner_dec.lower_width(), inner_lower_height, -irreg_inner],
+                    [inner_dec.lower_width(), inner_lower_height, -irreg_inner],
+                    [-inner_dec.middle_width(), -inner_dec.middle_height(), -irreg_inner],
+                    [inner_dec.middle_width(), -inner_dec.middle_height(), -irreg_inner],
+                    [-inner_dec.upper_width(), -inner_dec.upper_height(), -irreg_inner],
+                    [inner_dec.upper_width(), -inner_dec.upper_height(), -irreg_inner],
+                    [-inner_dec.top_width(), -inner_dec.top_height(), -irreg_inner],
+                    [inner_dec.top_width(), -inner_dec.top_height(), -irreg_inner],
+                    [-outin_dec.bottom_width(), outin_dec.bottom_height(), -next_inner],
+                    [outin_dec.bottom_width(), outin_dec.bottom_height(), -next_inner],
+                    [-outin_dec.lower_width(), outin_dec.lower_height(), -next_inner],
+                    [outin_dec.lower_width(), outin_dec.lower_height(), -next_inner],
+                    [-outin_dec.middle_width(), -outin_dec.middle_height(), -next_inner],
+                    [outin_dec.middle_width(), -outin_dec.middle_height(), -next_inner],
+                    [-outin_dec.upper_width(), -outin_dec.upper_height(), -next_inner],
+                    [outin_dec.upper_width(), -outin_dec.upper_height(), -next_inner],
+                    [-outin_dec.top_width(), -outin_dec.top_height(), -next_inner],
+                    [outin_dec.top_width(), -outin_dec.top_height(), -next_inner],
+                    [-mid_dec.bottom_width(), mid_dec.bottom_height(), -irreg_middle],
+                    [mid_dec.bottom_width(), mid_dec.bottom_height(), -irreg_middle],
+                    [-mid_dec.lower_width(), mid_dec.lower_height(), -irreg_middle],
+                    [mid_dec.lower_width(), mid_dec.lower_height(), -irreg_middle],
+                    [-mid_dec.middle_width(), -mid_dec.middle_height(), -irreg_middle],
+                    [mid_dec.middle_width(), -mid_dec.middle_height(), -irreg_middle],
+                    [-mid_dec.upper_width(), -mid_dec.upper_height(), -irreg_middle],
+                    [mid_dec.upper_width(), -mid_dec.upper_height(), -irreg_middle],
+                    [-mid_dec.top_width(), -mid_dec.top_height(), -irreg_middle],
+                    [mid_dec.top_width(), -mid_dec.top_height(), -irreg_middle],
+                    [-inout_dec.bottom_width(), inout_dec.bottom_height(), -next_outer],
+                    [inout_dec.bottom_width(), inout_dec.bottom_height(), -next_outer],
+                    [-inout_dec.lower_width(), inout_dec.lower_height(), -next_outer],
+                    [inout_dec.lower_width(), inout_dec.lower_height(), -next_outer],
+                    [-inout_dec.middle_width(), -inout_dec.middle_height(), -next_outer],
+                    [inout_dec.middle_width(), -inout_dec.middle_height(), -next_outer],
+                    [-inout_dec.upper_width(), -inout_dec.upper_height(), -next_outer],
+                    [inout_dec.upper_width(), -inout_dec.upper_height(), -next_outer],
+                    [-inout_dec.top_width(), -inout_dec.top_height(), -next_outer],
+                    [inout_dec.top_width(), -inout_dec.top_height(), -next_outer],
+                    [-outer_dec.bottom_width(), outer_dec.bottom_height(), -irreg_outer],
+                    [outer_dec.bottom_width(), outer_dec.bottom_height(), -irreg_outer],
+                    [-outer_dec.lower_width(), outer_dec.lower_height(), -irreg_outer],
+                    [outer_dec.lower_width(), outer_dec.lower_height(), -irreg_outer],
+                    [-outer_dec.middle_width(), -outer_dec.middle_height(), -irreg_outer],
+                    [outer_dec.middle_width(), -outer_dec.middle_height(), -irreg_outer],
+                    [-outer_dec.upper_width(), -outer_dec.upper_height(), -irreg_outer],
+                    [outer_dec.upper_width(), -outer_dec.upper_height(), -irreg_outer],
+                    [-outer_dec.top_width(), -outer_dec.top_height(), -irreg_outer],
+                    [outer_dec.top_width(), -outer_dec.top_height(), -irreg_outer],
                     [-fh, dec_center, -dec_outer],
                     [fh, dec_center, -dec_outer],
                     [-hphi2, steep, -dec_outer],
@@ -1054,6 +962,147 @@ impl Polyhedral for ArchimedeanSolid {
             Self::Rhombicosidodecahedron => vec![3, 4, 5],
             Self::TruncatedIcosidodecahedron => vec![4, 6, 10],
         }
+    }
+}
+
+/// Handles common code for an isogonal decagon with alternating side lengths.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct IsogonalDecagon<C>
+where C: Float + FloatConst
+{
+    top: C,
+    bottom: C,
+}
+
+impl<C> IsogonalDecagon<C>
+where C: Float + FloatConst
+{
+    /// Creates an isogonal decagon with `top` and `bottom` lengths.
+    pub fn new(top: C, bottom: C) -> Self {
+        Self { top, bottom }
+    }
+
+    /// Numbers that are repeatedly needed: 1, 2, 5.
+    fn basis() -> (C, C, C) {
+        let f1 = C::one();
+        let f2 = f1 + f1;
+
+        (f1, f2, f2 + f2 + f1)
+    }
+
+    /// The exterior angle of a regular decagon.
+    fn gradual() -> C {
+        let (_, _, f5) = Self::basis();
+
+        C::PI() / f5
+    }
+
+    /// Twice the exterior angle of a regular decagon.
+    fn steep() -> C {
+        Self::gradual() + Self::gradual()
+    }
+
+    /// Height of a regular pentagon inscribed within the isogonal decagon.
+    /// Its vertices bisect the `self.top` length edges. Its center is the center of the decagon,
+    /// which agrees with the horizontal midpoint but not the vertical midpoint.
+    fn pentagon_height(&self) -> C {
+        let (f1, f2, f5) = Self::basis();
+
+        f1 / f2 * ((self.top + self.bottom) * (f5 + f2 * f5.sqrt()).sqrt() - self.top * Self::gradual().sin())
+    }
+
+    /// The distance from the center to the end of the top edge.
+    pub fn top_width(&self) -> C {
+        let (f1, f2, _) = Self::basis();
+
+        f1 / f2 * self.top
+    }
+
+    /// The distance from the center to the top edge.
+    pub fn top_height(&self) -> C {
+        let (f1, f2, f5) = Self::basis();
+
+        // The artificial error here is to match `Polygonal`'s `radius() / height()` for `f64`.
+        (f1 - f1 / f5.sqrt() - f1 / f2 * C::epsilon()) * self.pentagon_height()
+    }
+
+    /// The distance from the center to the bottom of the upper gradual edge.
+    pub fn upper_width(&self) -> C {
+        self.top_width() + self.bottom * Self::gradual().cos()
+    }
+
+    /// The distance from the center to the bottom of the upper gradual edge.
+    pub fn upper_height(&self) -> C {
+        self.top_height() - self.bottom * Self::gradual().sin()
+    }
+
+    /// The distance from the center to the intersection of the steep edges.
+    pub fn middle_width(&self) -> C {
+        (self.top + self.bottom) * Self::gradual().cos()
+    }
+
+    /// The signed distance from the center to the intersection of the steep edges.
+    /// Positive is above the center, negative below.
+    pub fn middle_height(&self) -> C {
+        let (_, f2, _) = Self::basis();
+
+        if self.top / self.bottom < f2 * f2 * Self::gradual().cos() {
+            self.upper_height() - self.top * Self::steep().sin()
+        } else {
+            self.bottom * Self::steep().sin() - self.lower_height()
+        }
+    }
+
+    /// The distance from the center to the top of the lower gradual edge.
+    pub fn lower_width(&self) -> C {
+        self.bottom_width() + self.top * Self::gradual().cos()
+    }
+
+    /// The distance from the center to the top of the lower gradual edge.
+    pub fn lower_height(&self) -> C {
+        self.bottom_height() - self.top * Self::gradual().sin()
+    }
+
+    /// The distance from the center to the end of the bottom edge.
+    pub fn bottom_width(&self) -> C {
+        let (f1, f2, _) = Self::basis();
+
+        f1 / f2 * self.bottom
+    }
+
+    /// The distance from the center to the bottom edge.
+    pub fn bottom_height(&self) -> C {
+        let (f1, f2, f5) = Self::basis();
+
+        f1 / f5.sqrt() * self.pentagon_height() + f1 / f2 * self.top * Self::gradual().sin()
+    }
+
+    /// The distance between two parallel anti-aligned copies of the same isogonal decagon.
+    /// The closest vertices in the same quadrant may be non-adjacent,
+    /// but have a squared distance of `length_squared`.
+    pub fn anti_distance(&self, length_squared: C) -> C {
+        let width_diff = self.top_width() - self.bottom_width();
+        let height_diff = self.top_height() - self.bottom_height();
+
+        (length_squared - width_diff.powi(2) - height_diff.powi(2)).sqrt()
+    }
+
+    /// The distance between two parallel aligned isogonal decagons
+    /// which are adjacent on their top vertices.
+    pub fn top_distance(&self, other: Self) -> C {
+        let width_diff = self.top_width() - other.top_width();
+        let height_diff = self.top_height() - other.top_height();
+
+        (C::one() - width_diff.powi(2) - height_diff.powi(2)).sqrt()
+    }
+
+    /// The distance between two parallel aligned isogonal decagons
+    /// which are adjacent on their middle vertices.
+    pub fn middle_distance(&self, other: Self) -> C {
+        let width_diff = self.middle_width() - other.middle_width();
+        let height_diff = self.middle_height() - other.middle_height();
+
+        (C::one() - width_diff.powi(2) - height_diff.powi(2)).sqrt()
     }
 }
 
