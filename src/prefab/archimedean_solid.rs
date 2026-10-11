@@ -386,7 +386,7 @@ impl Polyhedral for ArchimedeanSolid {
                 let dphi = f1 + sr5;
                 let phi = fh * dphi;
                 let phi2 = phi + f1;
-                let phi3 = f2 + sr5;
+                let hphi3 = f1 + fh * sr5;
                 let pentagon = Polygon::new(5);
                 let pent_radius: C = pentagon.radius();
                 let pent_center: C = pentagon.perpendicular_bisector();
@@ -419,8 +419,8 @@ impl Polyhedral for ArchimedeanSolid {
                     [-fh, -dec_center, dec_outer],
                     [fh, -dec_center, dec_outer],
                     [f0, phi2 * pent_radius, tri_outer],
-                    [-fh * phi3, phi2 * pent_middle, tri_outer],
-                    [fh * phi3, phi2 * pent_middle, tri_outer],
+                    [-hphi3, phi2 * pent_middle, tri_outer],
+                    [hphi3, phi2 * pent_middle, tri_outer],
                     [-fh * phi2, -phi2 * pent_center, tri_outer],
                     [fh * phi2, -phi2 * pent_center, tri_outer],
                     [f0, dphi * pent_radius, tri_inner],
@@ -455,8 +455,8 @@ impl Polyhedral for ArchimedeanSolid {
                     [f0, -dphi * pent_radius, -tri_inner],
                     [-fh * phi2, phi2 * pent_center, -tri_outer],
                     [fh * phi2, phi2 * pent_center, -tri_outer],
-                    [-fh * phi3, -phi2 * pent_middle, -tri_outer],
-                    [fh * phi3, -phi2 * pent_middle, -tri_outer],
+                    [-hphi3, -phi2 * pent_middle, -tri_outer],
+                    [hphi3, -phi2 * pent_middle, -tri_outer],
                     [f0, -phi2 * pent_radius, -tri_outer],
                     [-fh, dec_center, -dec_outer],
                     [fh, dec_center, -dec_outer],
@@ -565,14 +565,14 @@ impl Polyhedral for ArchimedeanSolid {
                 let sr5 = f5.sqrt();
                 let phi = fh * (f1 + sr5);
                 let phi2 = phi + f1;
-                let hphi2 = fh * phi2;
-                let hphi3 = f1 + fh * sr5;
+                let hphi3 = phi + fh;
                 let pentagon = Polygon::new(5);
                 let pent_radius: C = pentagon.radius();
                 let pent_middle: C = pentagon.middle();
                 let pent_center: C = pentagon.perpendicular_bisector();
                 let pent_width: C = pentagon.half_width();
                 let dec_center: C = pentagon.height();
+                let hphi2 = fh + pent_width;
                 let steep = (C::PI() * f2 / f5).sin();
                 let decagon = IsogonalDecagon::new(f1, phi);
                 let ring = fh * (f2 - hphi2.powi(2) - (phi2 * (pent_radius - pent_center)).powi(2)).sqrt();
