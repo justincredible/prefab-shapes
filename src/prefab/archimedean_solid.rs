@@ -1,13 +1,14 @@
 use num_traits::{cast, Float, FloatConst, zero};
 
 use crate::prefab::{
-    linear_algebra::{rotation_x, rotation_y, rotation_z},
+    linear_algebra::{rotation_axis, rotation_x, rotation_y, rotation_z},
     polygon::Polygon,
     polygonal::Polygonal,
     polyhedral::Polyhedral,
 };
 
 const TRIBONACCI: f64 = 1.839_286_755_214_161_1f64;
+const XI: f64 = 0.943_151_259_243_881_8_f64;
 
 /// All possible Archimedean solids.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -25,6 +26,8 @@ pub enum ArchimedeanSolid {
     TruncatedIcosahedron,
     Rhombicosidodecahedron,
     TruncatedIcosidodecahedron,
+    SnubIcosidodecahedronCw,
+    SnubIcosidodecahedronCcw,
 }
 
 impl Polyhedral for ArchimedeanSolid {
@@ -797,6 +800,218 @@ impl Polyhedral for ArchimedeanSolid {
                     [fh, -dec_center, -dec_outer],
                 ]
             },
+            Self::SnubIcosidodecahedronCw => {
+                let f0 = zero();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f5 = f2 + f2 + f1;
+                let fh = f1 / f2;
+                let sr5 = f5.sqrt();
+                let phi = fh * (f1 + sr5);
+                let phi2 = phi + f1;
+                let hphi3 = phi + fh;
+                let pentagon = Polygon::new(5);
+                let pent_radius: C = pentagon.radius();
+                let pent_middle: C = pentagon.middle();
+                let pent_center: C = pentagon.perpendicular_bisector();
+                let pent_width: C = pentagon.half_width();
+                let dec_center: C = pentagon.height();
+                let hphi2 = fh + pent_width;
+                let steep = (C::PI() * f2 / f5).sin();
+                let decagon = IsogonalDecagon::new(f1, phi);
+                let ring = fh * (f2 - hphi2.powi(2) - (phi2 * (pent_radius - pent_center)).powi(2)).sqrt();
+                let pent_dec_height_diff = phi2 * pent_radius - decagon.bottom_height();
+                let dec_inner = ring + (f1 - fh * hphi2 - pent_dec_height_diff.powi(2)).sqrt();
+                let dec_outer = dec_inner + (f1 - (decagon.top_height() - dec_center).powi(2)).sqrt();
+                let pent_outer = dec_outer + (f1 - (dec_center - pent_center).powi(2)).sqrt();
+                let z_axis = [f0, f0, f1];
+                let mid_down = [f0, -f2 / sr5, f1 / sr5];
+                let right_mid = rotation_z(mid_down, pentagon.exterior_angle());
+                let right_up = rotation_z(right_mid, pentagon.exterior_angle());
+                let left_up = [-right_up[0], right_up[1], right_up[2]];
+                let left_mid = [-right_mid[0], right_mid[1], right_mid[2]];
+                let xi = cast::<_, C>(XI).unwrap();
+                let xi_len = f2 * xi * (f1 - xi).sqrt();
+                let p_len2 = xi.powi(2) + phi.powi(4)*(f1 - xi).powi(2) + phi2*(f2 * xi.powi(2) + xi - phi2).powi(2);
+                // The artificial error corrects the numerical error of this expression.
+                let far = (p_len2 / xi_len.powi(2) - pent_radius.powi(2)).sqrt() + (f5 + f1) * C::epsilon();
+                // The artificial error offsets the numerical error of the following expression.
+                let error = (f5 + f5 - fh + fh.powi(2)) * C::epsilon();
+                // q = (1,1,ϕ³); a = (0,1,ϕ); angle = arccos((p - proj(a,p)·(q - proj(a,q)) / |p| / |q|));
+                let angle = (phi2 * (xi + f2) * (f1 - xi).sqrt() / (xi + xi)).acos() + error;
+                let distance = pent_outer - far;
+                let neg_neg = twist_and_shift(-angle, -distance);
+                let pos_pos = twist_and_shift(angle, distance);
+
+                vec![
+                    neg_neg(z_axis, [f0, pent_radius, pent_outer]),
+                    neg_neg(z_axis, [-pent_width, pent_middle, pent_outer]),
+                    neg_neg(z_axis, [pent_width, pent_middle, pent_outer]),
+                    neg_neg(z_axis, [-fh, -pent_center, pent_outer]),
+                    neg_neg(z_axis, [fh, -pent_center, pent_outer]),
+                    neg_neg(left_up, [-fh, dec_center, dec_outer]),
+                    neg_neg(right_up, [fh, dec_center, dec_outer]),
+                    neg_neg(left_up, [-hphi2, steep, dec_outer]),
+                    neg_neg(right_up, [hphi2, steep, dec_outer]),
+                    neg_neg(left_mid, [-phi, f0, dec_outer]),
+                    neg_neg(right_mid, [phi, f0, dec_outer]),
+                    neg_neg(left_mid, [-hphi2, -steep, dec_outer]),
+                    neg_neg(right_mid, [hphi2, -steep, dec_outer]),
+                    neg_neg(mid_down, [-fh, -dec_center, dec_outer]),
+                    neg_neg(mid_down, [fh, -dec_center, dec_outer]),
+                    neg_neg(left_up, [-decagon.top_width(), decagon.top_height(), dec_inner]),
+                    neg_neg(right_up, [decagon.top_width(), decagon.top_height(), dec_inner]),
+                    neg_neg(left_up, [-decagon.upper_width(), decagon.upper_height(), dec_inner]),
+                    neg_neg(right_up, [decagon.upper_width(), decagon.upper_height(), dec_inner]),
+                    neg_neg(left_mid, [-decagon.middle_width(), decagon.middle_height(), dec_inner]),
+                    neg_neg(right_mid, [decagon.middle_width(), decagon.middle_height(), dec_inner]),
+                    neg_neg(left_mid, [-decagon.lower_width(), -decagon.lower_height(), dec_inner]),
+                    neg_neg(right_mid, [decagon.lower_width(), -decagon.lower_height(), dec_inner]),
+                    neg_neg(mid_down, [-decagon.bottom_width(), -decagon.bottom_height(), dec_inner]),
+                    neg_neg(mid_down, [decagon.bottom_width(), -decagon.bottom_height(), dec_inner]),
+                    neg_neg(left_up, [-hphi2, phi2 * pent_center, ring]),
+                    neg_neg(right_up, [hphi2, phi2 * pent_center, ring]),
+                    neg_neg(left_mid, [-hphi3, -phi2 * pent_middle, ring]),
+                    neg_neg(right_mid, [hphi3, -phi2 * pent_middle, ring]),
+                    neg_neg(mid_down, [f0, -phi2 * pent_radius, ring]),
+                    pos_pos(mid_down, [f0, phi2 * pent_radius, -ring]),
+                    pos_pos(right_mid, [-hphi3, phi2 * pent_middle, -ring]),
+                    pos_pos(left_mid, [hphi3, phi2 * pent_middle, -ring]),
+                    pos_pos(right_up, [-hphi2, -phi2 * pent_center, -ring]),
+                    pos_pos(left_up, [hphi2, -phi2 * pent_center, -ring]),
+                    pos_pos(mid_down, [-decagon.bottom_width(), decagon.bottom_height(), -dec_inner]),
+                    pos_pos(mid_down, [decagon.bottom_width(), decagon.bottom_height(), -dec_inner]),
+                    pos_pos(right_mid, [-decagon.lower_width(), decagon.lower_height(), -dec_inner]),
+                    pos_pos(left_mid, [decagon.lower_width(), decagon.lower_height(), -dec_inner]),
+                    pos_pos(right_mid, [-decagon.middle_width(), -decagon.middle_height(), -dec_inner]),
+                    pos_pos(left_mid, [decagon.middle_width(), -decagon.middle_height(), -dec_inner]),
+                    pos_pos(right_up, [-decagon.upper_width(), -decagon.upper_height(), -dec_inner]),
+                    pos_pos(left_up, [decagon.upper_width(), -decagon.upper_height(), -dec_inner]),
+                    pos_pos(right_up, [-decagon.top_width(), -decagon.top_height(), -dec_inner]),
+                    pos_pos(left_up, [decagon.top_width(), -decagon.top_height(), -dec_inner]),
+                    pos_pos(mid_down, [-fh, dec_center, -dec_outer]),
+                    pos_pos(mid_down, [fh, dec_center, -dec_outer]),
+                    pos_pos(right_mid, [-hphi2, steep, -dec_outer]),
+                    pos_pos(left_mid, [hphi2, steep, -dec_outer]),
+                    pos_pos(right_mid, [-phi, f0, -dec_outer]),
+                    pos_pos(left_mid, [phi, f0, -dec_outer]),
+                    pos_pos(right_up, [-hphi2, -steep, -dec_outer]),
+                    pos_pos(left_up, [hphi2, -steep, -dec_outer]),
+                    pos_pos(right_up, [-fh, -dec_center, -dec_outer]),
+                    pos_pos(left_up, [fh, -dec_center, -dec_outer]),
+                    pos_pos(z_axis, [-fh, pent_center, -pent_outer]),
+                    pos_pos(z_axis, [fh, pent_center, -pent_outer]),
+                    pos_pos(z_axis, [-pent_width, -pent_middle, -pent_outer]),
+                    pos_pos(z_axis, [pent_width, -pent_middle, -pent_outer]),
+                    pos_pos(z_axis, [f0, -pent_radius, -pent_outer]),
+                ]
+            },
+            Self::SnubIcosidodecahedronCcw => {
+                let f0 = zero();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f5 = f2 + f2 + f1;
+                let fh = f1 / f2;
+                let sr5 = f5.sqrt();
+                let phi = fh * (f1 + sr5);
+                let phi2 = phi + f1;
+                let hphi3 = phi + fh;
+                let pentagon = Polygon::new(5);
+                let pent_radius: C = pentagon.radius();
+                let pent_middle: C = pentagon.middle();
+                let pent_center: C = pentagon.perpendicular_bisector();
+                let pent_width: C = pentagon.half_width();
+                let dec_center: C = pentagon.height();
+                let hphi2 = fh + pent_width;
+                let steep = (C::PI() * f2 / f5).sin();
+                let decagon = IsogonalDecagon::new(f1, phi);
+                let ring = fh * (f2 - hphi2.powi(2) - (phi2 * (pent_radius - pent_center)).powi(2)).sqrt();
+                let pent_dec_height_diff = phi2 * pent_radius - decagon.bottom_height();
+                let dec_inner = ring + (f1 - fh * hphi2 - pent_dec_height_diff.powi(2)).sqrt();
+                let dec_outer = dec_inner + (f1 - (decagon.top_height() - dec_center).powi(2)).sqrt();
+                let pent_outer = dec_outer + (f1 - (dec_center - pent_center).powi(2)).sqrt();
+                let z_axis = [f0, f0, f1];
+                let mid_down = [f0, -f2 / sr5, f1 / sr5];
+                let right_mid = rotation_z(mid_down, pentagon.exterior_angle());
+                let right_up = rotation_z(right_mid, pentagon.exterior_angle());
+                let left_up = [-right_up[0], right_up[1], right_up[2]];
+                let left_mid = [-right_mid[0], right_mid[1], right_mid[2]];
+                let xi = cast::<_, C>(XI).unwrap();
+                let xi_len = f2 * xi * (f1 - xi).sqrt();
+                let p_len2 = xi.powi(2) + phi.powi(4)*(f1 - xi).powi(2) + phi2*(f2 * xi.powi(2) + xi - phi2).powi(2);
+                // The artificial error corrects the numerical error of this expression.
+                let far = (p_len2 / xi_len.powi(2) - pent_radius.powi(2)).sqrt() + (f5 + f1) * C::epsilon();
+                // The artificial error offsets the numerical error of the following expression.
+                let error = (f5 + f5 - fh + fh.powi(2)) * C::epsilon();
+                // q = (1,1,ϕ³); a = (0,1,ϕ); angle = arccos((p - proj(a,p)·(q - proj(a,q)) / |p| / |q|));
+                let angle = (phi2 * (xi + f2) * (f1 - xi).sqrt() / (xi + xi)).acos() + error;
+                let distance = pent_outer - far;
+                let pos_neg = twist_and_shift(angle, -distance);
+                let neg_pos = twist_and_shift(-angle, distance);
+
+                vec![
+                    pos_neg(z_axis, [f0, pent_radius, pent_outer]),
+                    pos_neg(z_axis, [-pent_width, pent_middle, pent_outer]),
+                    pos_neg(z_axis, [pent_width, pent_middle, pent_outer]),
+                    pos_neg(z_axis, [-fh, -pent_center, pent_outer]),
+                    pos_neg(z_axis, [fh, -pent_center, pent_outer]),
+                    pos_neg(left_up, [-fh, dec_center, dec_outer]),
+                    pos_neg(right_up, [fh, dec_center, dec_outer]),
+                    pos_neg(left_up, [-hphi2, steep, dec_outer]),
+                    pos_neg(right_up, [hphi2, steep, dec_outer]),
+                    pos_neg(left_mid, [-phi, f0, dec_outer]),
+                    pos_neg(right_mid, [phi, f0, dec_outer]),
+                    pos_neg(left_mid, [-hphi2, -steep, dec_outer]),
+                    pos_neg(right_mid, [hphi2, -steep, dec_outer]),
+                    pos_neg(mid_down, [-fh, -dec_center, dec_outer]),
+                    pos_neg(mid_down, [fh, -dec_center, dec_outer]),
+                    pos_neg(left_up, [-decagon.top_width(), decagon.top_height(), dec_inner]),
+                    pos_neg(right_up, [decagon.top_width(), decagon.top_height(), dec_inner]),
+                    pos_neg(left_up, [-decagon.upper_width(), decagon.upper_height(), dec_inner]),
+                    pos_neg(right_up, [decagon.upper_width(), decagon.upper_height(), dec_inner]),
+                    pos_neg(left_mid, [-decagon.middle_width(), decagon.middle_height(), dec_inner]),
+                    pos_neg(right_mid, [decagon.middle_width(), decagon.middle_height(), dec_inner]),
+                    pos_neg(left_mid, [-decagon.lower_width(), -decagon.lower_height(), dec_inner]),
+                    pos_neg(right_mid, [decagon.lower_width(), -decagon.lower_height(), dec_inner]),
+                    pos_neg(mid_down, [-decagon.bottom_width(), -decagon.bottom_height(), dec_inner]),
+                    pos_neg(mid_down, [decagon.bottom_width(), -decagon.bottom_height(), dec_inner]),
+                    pos_neg(left_up, [-hphi2, phi2 * pent_center, ring]),
+                    pos_neg(right_up, [hphi2, phi2 * pent_center, ring]),
+                    pos_neg(left_mid, [-hphi3, -phi2 * pent_middle, ring]),
+                    pos_neg(right_mid, [hphi3, -phi2 * pent_middle, ring]),
+                    pos_neg(mid_down, [f0, -phi2 * pent_radius, ring]),
+                    neg_pos(mid_down, [f0, phi2 * pent_radius, -ring]),
+                    neg_pos(right_mid, [-hphi3, phi2 * pent_middle, -ring]),
+                    neg_pos(left_mid, [hphi3, phi2 * pent_middle, -ring]),
+                    neg_pos(right_up, [-hphi2, -phi2 * pent_center, -ring]),
+                    neg_pos(left_up, [hphi2, -phi2 * pent_center, -ring]),
+                    neg_pos(mid_down, [-decagon.bottom_width(), decagon.bottom_height(), -dec_inner]),
+                    neg_pos(mid_down, [decagon.bottom_width(), decagon.bottom_height(), -dec_inner]),
+                    neg_pos(right_mid, [-decagon.lower_width(), decagon.lower_height(), -dec_inner]),
+                    neg_pos(left_mid, [decagon.lower_width(), decagon.lower_height(), -dec_inner]),
+                    neg_pos(right_mid, [-decagon.middle_width(), -decagon.middle_height(), -dec_inner]),
+                    neg_pos(left_mid, [decagon.middle_width(), -decagon.middle_height(), -dec_inner]),
+                    neg_pos(right_up, [-decagon.upper_width(), -decagon.upper_height(), -dec_inner]),
+                    neg_pos(left_up, [decagon.upper_width(), -decagon.upper_height(), -dec_inner]),
+                    neg_pos(right_up, [-decagon.top_width(), -decagon.top_height(), -dec_inner]),
+                    neg_pos(left_up, [decagon.top_width(), -decagon.top_height(), -dec_inner]),
+                    neg_pos(mid_down, [-fh, dec_center, -dec_outer]),
+                    neg_pos(mid_down, [fh, dec_center, -dec_outer]),
+                    neg_pos(right_mid, [-hphi2, steep, -dec_outer]),
+                    neg_pos(left_mid, [hphi2, steep, -dec_outer]),
+                    neg_pos(right_mid, [-phi, f0, -dec_outer]),
+                    neg_pos(left_mid, [phi, f0, -dec_outer]),
+                    neg_pos(right_up, [-hphi2, -steep, -dec_outer]),
+                    neg_pos(left_up, [hphi2, -steep, -dec_outer]),
+                    neg_pos(right_up, [-fh, -dec_center, -dec_outer]),
+                    neg_pos(left_up, [fh, -dec_center, -dec_outer]),
+                    neg_pos(z_axis, [-fh, pent_center, -pent_outer]),
+                    neg_pos(z_axis, [fh, pent_center, -pent_outer]),
+                    neg_pos(z_axis, [-pent_width, -pent_middle, -pent_outer]),
+                    neg_pos(z_axis, [pent_width, -pent_middle, -pent_outer]),
+                    neg_pos(z_axis, [f0, -pent_radius, -pent_outer]),
+                ]
+            },
         }
     }
 
@@ -943,6 +1158,40 @@ impl Polyhedral for ArchimedeanSolid {
                 [100, 111, 112], [101, 110, 113], [102, 110, 114], [103, 111, 115], [104, 112, 116],
                 [105, 113, 117], [106, 114, 118], [107, 115, 119], [108, 116, 119], [109, 117, 118],
             ].iter().map(Into::into).collect(),
+            Self::SnubIcosidodecahedronCw => [
+                [1, 2, 5, 6, 8], [0, 3, 5, 7, 9], [0, 4, 8, 10, 12], [1, 4, 9, 11, 13],
+                [2, 3, 12, 13, 14], [0, 1, 6, 7, 15], [0, 5, 8, 15, 16], [1, 5, 9, 17, 19],
+                [0, 2, 6, 10, 18], [1, 3, 7, 11, 19], [2, 8, 12, 18, 20], [3, 9, 13, 21, 23],
+                [2, 4, 10, 14, 22], [3, 4, 11, 14, 23], [4, 12, 13, 22, 24], [5, 6, 16, 25, 30],
+                [6, 15, 26, 30, 36], [7, 19, 25, 31, 37], [8, 10, 20, 26, 32], [7, 9, 17, 27, 31],
+                [10, 18, 28, 32, 40], [11, 23, 27, 33, 41], [12, 14, 24, 28, 34], [11, 13, 21, 29, 33],
+                [14, 22, 29, 34, 44], [15, 17, 35, 37, 30], [16, 18, 32, 36, 38], [19, 21, 31, 39, 41],
+                [20, 22, 34, 40, 42], [23, 24, 33, 43, 44], [15, 16, 25, 35, 36], [17, 19, 27, 37, 39],
+                [18, 20, 26, 38, 40], [21, 23, 29, 41, 43], [22, 24, 28, 42, 44], [25, 30, 37, 45, 47],
+                [16, 26, 30, 38, 46], [17, 25, 31, 35, 47], [26, 32, 36, 46, 48], [27, 31, 41, 49, 51],
+                [20, 28, 32, 42, 50], [21, 27, 33, 39, 51], [28, 34, 40, 50, 52], [29, 33, 44, 53, 54],
+                [24, 29, 34, 43, 54], [35, 46, 47, 55, 56], [36, 38, 45, 48, 56], [35, 37, 45, 49, 55],
+                [38, 46, 50, 56, 58], [39, 47, 51, 55, 57], [40, 42, 48, 52, 58], [39, 41, 49, 53, 57],
+                [42, 50, 54, 58, 59], [43, 51, 54, 57, 59], [43, 44, 52, 53, 59], [45, 47, 49, 56, 57],
+                [45, 46, 48, 55, 58], [49, 51, 53, 55, 59], [48, 50, 52, 56, 59], [52, 53, 54, 57, 58],
+            ].iter().map(Into::into).collect(),
+            Self::SnubIcosidodecahedronCcw => [
+                [1, 2, 5, 6, 7], [0, 3, 7, 9, 11], [0, 4, 6, 8, 10], [1, 4, 11, 13, 14],
+                [2, 3, 10, 12, 14], [0, 6, 7, 15, 16], [0, 2, 5, 8, 16], [0, 1, 5, 9, 17],
+                [2, 6, 10, 18, 20], [1, 7, 11, 17, 19], [2, 4, 8, 12, 20], [1, 3, 9, 13, 21],
+                [4, 10, 14, 22, 24], [3, 11, 14, 21, 23], [3, 4, 12, 13, 24], [5, 16, 25, 30, 35],
+                [5, 6, 15, 26, 30], [7, 9, 19, 25, 31], [8, 20, 26, 32, 38], [9, 17, 27, 31, 39],
+                [8, 10, 18, 28, 32], [11, 13, 23, 27, 33], [12, 24, 28, 34, 42], [13, 21, 29, 33, 43],
+                [12, 14, 22, 29, 34], [15, 17, 31, 35, 37], [16, 18, 30, 36, 38], [19, 21, 33, 39, 41],
+                [20, 22, 32, 40, 42], [23, 24, 34, 43, 44], [15, 16, 26, 35, 36], [17, 19, 25, 37, 39],
+                [18, 20, 28, 38, 40], [21, 23, 27, 41, 43], [22, 24, 29, 42, 44], [15, 25, 30, 37, 45],
+                [26, 30, 38, 46, 48], [25, 31, 35, 45, 47], [18, 26, 32, 36, 48], [19, 27, 31, 41, 49],
+                [28, 32, 42, 50, 52], [27, 33, 39, 49, 51], [22, 28, 34, 40, 52], [23, 29, 33, 44, 53],
+                [29, 34, 43, 53, 54], [35, 37, 46, 47, 55], [36, 45, 48, 55, 56], [37, 45, 49, 55, 57],
+                [36, 38, 46, 50, 56], [39, 41, 47, 51, 57], [40, 48, 52, 56, 58], [41, 49, 53, 57, 59],
+                [40, 42, 50, 54, 58], [43, 44, 51, 54, 59], [44, 52, 53, 58, 59], [45, 46, 47, 56, 57],
+                [46, 48, 50, 55, 58], [47, 49, 51, 55, 59], [50, 52, 54, 56, 59], [51, 53, 54, 57, 58],
+            ].iter().map(Into::into).collect(),
         }
     }
 
@@ -961,6 +1210,8 @@ impl Polyhedral for ArchimedeanSolid {
             Self::TruncatedIcosahedron => vec![5, 6],
             Self::Rhombicosidodecahedron => vec![3, 4, 5],
             Self::TruncatedIcosidodecahedron => vec![4, 6, 10],
+            Self::SnubIcosidodecahedronCw => vec![3, 5],
+            Self::SnubIcosidodecahedronCcw => vec![3, 5],
         }
     }
 }
@@ -1106,12 +1357,26 @@ where C: Float + FloatConst
     }
 }
 
+/// Returns a closure that rotates then translates a vector around and along a given axis.
+fn twist_and_shift<C>(angle: C, displacement: C) -> impl Fn([C; 3], [C; 3]) -> [C; 3]
+where C: Float
+{
+    move |axis: [C; 3], vector: [C; 3]| {
+        let rotation = rotation_axis(vector, axis, angle);
+        [
+            rotation[0] + displacement * axis[0],
+            rotation[1] + displacement * axis[1],
+            rotation[2] + displacement * axis[2],
+        ]
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{ArchimedeanSolid, Polyhedral};
 
     use crate::{Shape, Shaper};
-    use crate::prefab::unit_test::{distance_neighbour, equidistant, near_equidistant};
+    use crate::prefab::unit_test::{distance_neighbour, equidistant, near_distance_neighbour, near_equidistant};
 
     type Real = f64;
 
@@ -1427,6 +1692,54 @@ mod tests {
         for i in 0..solid.vertex_count() {
             for j in solid.edges()[i].iter().map(Clone::clone).filter(|&x| x > i) {
                 distance_neighbour(1., vertices, i, j);
+            }
+        }
+    }
+
+    #[test]
+    fn snub_icosidodecahedron_cw_vertices() {
+        let solid = ArchimedeanSolid::SnubIcosidodecahedronCw;
+        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn snub_icosidodecahedron_cw_centered() {
+        near_equidistant(2, make_shape(ArchimedeanSolid::SnubIcosidodecahedronCw).vertices());
+    }
+
+    #[test]
+    fn snub_icosidodecahedron_cw_edges() {
+        let solid = ArchimedeanSolid::SnubIcosidodecahedronCw;
+        let shape = make_shape(solid);
+        let vertices = shape.vertices();
+
+        for i in 0..solid.vertex_count() {
+            for j in solid.edges()[i].iter().map(Clone::clone).filter(|&x| x > i) {
+                near_distance_neighbour(1., 2, vertices, i, j);
+            }
+        }
+    }
+
+    #[test]
+    fn snub_icosidodecahedron_ccw_vertices() {
+        let solid = ArchimedeanSolid::SnubIcosidodecahedronCcw;
+        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn snub_icosidodecahedron_ccw_centered() {
+        near_equidistant(2, make_shape(ArchimedeanSolid::SnubIcosidodecahedronCcw).vertices());
+    }
+
+    #[test]
+    fn snub_icosidodecahedron_ccw_edges() {
+        let solid = ArchimedeanSolid::SnubIcosidodecahedronCcw;
+        let shape = make_shape(solid);
+        let vertices = shape.vertices();
+
+        for i in 0..solid.vertex_count() {
+            for j in solid.edges()[i].iter().map(Clone::clone).filter(|&x| x > i) {
+                near_distance_neighbour(1., 2, vertices, i, j);
             }
         }
     }
