@@ -233,7 +233,7 @@ mod tests {
     #[test]
     fn tetrahedron_vertices() {
         let solid = PlatonicSolid::Tetrahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -262,7 +262,7 @@ mod tests {
     #[test]
     fn hexahedron_vertices() {
         let solid = PlatonicSolid::Hexahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -312,7 +312,7 @@ mod tests {
     #[test]
     fn octahedron_vertices() {
         let solid = PlatonicSolid::Octahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -348,7 +348,7 @@ mod tests {
     #[test]
     fn dodecahedron_vertices() {
         let solid = PlatonicSolid::Dodecahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -424,7 +424,7 @@ mod tests {
     #[test]
     fn icosahedron_vertices() {
         let solid = PlatonicSolid::Icosahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]

@@ -1387,7 +1387,7 @@ mod tests {
     #[test]
     fn truncated_tetrahedron_vertices() {
         let solid = ArchimedeanSolid::TruncatedTetrahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1411,7 +1411,7 @@ mod tests {
     #[test]
     fn cuboctahedron_vertices() {
         let solid = ArchimedeanSolid::Cuboctahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1435,7 +1435,7 @@ mod tests {
     #[test]
     fn truncated_hexahedron_vertices() {
         let solid = ArchimedeanSolid::TruncatedHexahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1459,7 +1459,7 @@ mod tests {
     #[test]
     fn truncated_octahedron_vertices() {
         let solid = ArchimedeanSolid::TruncatedOctahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1483,7 +1483,7 @@ mod tests {
     #[test]
     fn rhombicuboctahedron_vertices() {
         let solid = ArchimedeanSolid::Rhombicuboctahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1507,7 +1507,7 @@ mod tests {
     #[test]
     fn truncated_cuboctahedron_vertices() {
         let solid = ArchimedeanSolid::TruncatedCuboctahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1531,7 +1531,7 @@ mod tests {
     #[test]
     fn snub_cuboctahedron_cw_vertices() {
         let solid = ArchimedeanSolid::SnubCuboctahedronCw;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1555,7 +1555,7 @@ mod tests {
     #[test]
     fn snub_cuboctahedron_ccw_vertices() {
         let solid = ArchimedeanSolid::SnubCuboctahedronCcw;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1579,7 +1579,7 @@ mod tests {
     #[test]
     fn icosidodecahedron_vertices() {
         let solid = ArchimedeanSolid::Icosidodecahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1603,7 +1603,7 @@ mod tests {
     #[test]
     fn truncated_dodecahedron_vertices() {
         let solid = ArchimedeanSolid::TruncatedDodecahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1627,7 +1627,7 @@ mod tests {
     #[test]
     fn truncated_icosahedron_vertices() {
         let solid = ArchimedeanSolid::TruncatedIcosahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1651,7 +1651,7 @@ mod tests {
     #[test]
     fn rhombicosidodecahedron_vertices() {
         let solid = ArchimedeanSolid::Rhombicosidodecahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1675,7 +1675,7 @@ mod tests {
     #[test]
     fn truncated_icosidodecahedron_vertices() {
         let solid = ArchimedeanSolid::TruncatedIcosidodecahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1699,7 +1699,7 @@ mod tests {
     #[test]
     fn snub_icosidodecahedron_cw_vertices() {
         let solid = ArchimedeanSolid::SnubIcosidodecahedronCw;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
@@ -1723,7 +1723,7 @@ mod tests {
     #[test]
     fn snub_icosidodecahedron_ccw_vertices() {
         let solid = ArchimedeanSolid::SnubIcosidodecahedronCcw;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
     }
 
     #[test]
