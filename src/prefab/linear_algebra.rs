@@ -89,6 +89,28 @@ where C: Float
     ]
 }
 
+/// Rotates a vector around an arbitrary axis.
+pub(super) fn rotation_axis<C>(vertex: [C; 3], axis: [C; 3], angle: C) -> [C; 3]
+where C: Float
+{
+    let cosine = scale(vertex, angle.cos());
+    let sine = scale(cross(axis, vertex), angle.sin());
+    let inverse_cosine = scale(
+        [
+            dot(vertex, scale(axis, axis[0])),
+            dot(vertex, scale(axis, axis[1])),
+            dot(vertex, scale(axis, axis[2])),
+        ],
+        C::one() - angle.cos(),
+    );
+
+    [
+        cosine[0] + sine[0] + inverse_cosine[0],
+        cosine[1] + sine[1] + inverse_cosine[1],
+        cosine[2] + sine[2] + inverse_cosine[2],
+    ]
+}
+
 pub(super) fn vector<C>(from: [C; 3], to: [C; 3]) -> [C; 3]
 where C: Float
 {
