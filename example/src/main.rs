@@ -92,6 +92,8 @@ fn main() -> Result<(), ShapingError> {
         Shape::new(&gl, ArchimedeanSolid::TruncatedIcosahedron.shape(config)?),
         Shape::new(&gl, ArchimedeanSolid::Rhombicosidodecahedron.shape(config)?),
         Shape::new(&gl, ArchimedeanSolid::TruncatedIcosidodecahedron.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::SnubIcosidodecahedronCw.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::SnubIcosidodecahedronCcw.shape(config)?),
     ];
 
     let rh_cross = config.orientation.is_ccw() && config.orientation.is_right()
@@ -163,7 +165,7 @@ fn main() -> Result<(), ShapingError> {
             },
             26 => 0.25,
             23 => 0.3,
-            19 | 24 | 25 => 0.4,
+            19 | 24 | 25 | 27 | 28 => 0.4,
             16 => 0.55,
             17 | 22 => 0.6,
             4 | 8 | 18 | 20 | 21 => 0.7,
