@@ -1376,7 +1376,7 @@ mod tests {
     use super::{ArchimedeanSolid, Polyhedral};
 
     use crate::{Shape, Shaper};
-    use crate::prefab::unit_test::{distance_neighbour, equidistant, near_distance_neighbour, near_equidistant};
+    use crate::prefab::unit_test::{distance_neighbour, equidistant, near_distance_neighbour};
 
     type Real = f64;
 
@@ -1668,7 +1668,7 @@ mod tests {
 
     #[test]
     fn truncated_dodecahedron_centered() {
-        near_equidistant(2, make_shape(ArchimedeanSolid::TruncatedDodecahedron).vertices());
+        equidistant(make_shape(ArchimedeanSolid::TruncatedDodecahedron).vertices());
     }
 
     #[test]
@@ -1758,7 +1758,7 @@ mod tests {
 
     #[test]
     fn truncated_icosidodecahedron_centered() {
-        near_equidistant(2, make_shape(ArchimedeanSolid::TruncatedIcosidodecahedron).vertices());
+        equidistant(make_shape(ArchimedeanSolid::TruncatedIcosidodecahedron).vertices());
     }
 
     #[test]
@@ -1788,7 +1788,7 @@ mod tests {
 
     #[test]
     fn snub_icosidodecahedron_cw_centered() {
-        near_equidistant(2, make_shape(ArchimedeanSolid::SnubIcosidodecahedronCw).vertices());
+        equidistant(make_shape(ArchimedeanSolid::SnubIcosidodecahedronCw).vertices());
     }
 
     #[test]
@@ -1818,7 +1818,7 @@ mod tests {
 
     #[test]
     fn snub_icosidodecahedron_ccw_centered() {
-        near_equidistant(2, make_shape(ArchimedeanSolid::SnubIcosidodecahedronCcw).vertices());
+        equidistant(make_shape(ArchimedeanSolid::SnubIcosidodecahedronCcw).vertices());
     }
 
     #[test]

@@ -212,7 +212,7 @@ mod tests {
     use super::{PlatonicSolid, Polyhedral};
 
     use crate::{Shape, Shaper};
-    use crate::prefab::unit_test::{distance_neighbour, equidistant, near_distance_neighbour};
+    use crate::prefab::unit_test::{distance_neighbour, equidistant};
 
     type Real = f64;
 
@@ -401,7 +401,7 @@ mod tests {
         let diameter = Real::sqrt(3. * PHI * PHI);
 
         for i in 0..solid.vertex_count() / 2 {
-            near_distance_neighbour(diameter, 2, vertices, i, solid.vertex_count() - 1 - i);
+            distance_neighbour(diameter, vertices, i, solid.vertex_count() - 1 - i);
         }
     }
 
@@ -427,7 +427,7 @@ mod tests {
 
         for i in 0..solid.vertex_count() {
             for j in DODECA_NEXTS[solid.vertex_count() - 1 - i].into_iter().filter(|&x| x > i) {
-                near_distance_neighbour(distance, 2, vertices, i, j);
+                distance_neighbour(distance, vertices, i, j);
             }
         }
     }
