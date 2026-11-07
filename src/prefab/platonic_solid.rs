@@ -237,6 +237,12 @@ mod tests {
     }
 
     #[test]
+    fn tetrahedron_faces() {
+        let solid = PlatonicSolid::Tetrahedron;
+        assert_eq!(solid.faces().len(), 4);
+    }
+
+    #[test]
     fn tetrahedron_centered() {
         equidistant(make_shape(PlatonicSolid::Tetrahedron).vertices());
     }
@@ -263,6 +269,12 @@ mod tests {
     fn hexahedron_vertices() {
         let solid = PlatonicSolid::Hexahedron;
         assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn hexahedron_faces() {
+        let solid = PlatonicSolid::Hexahedron;
+        assert_eq!(solid.faces().len(), 6);
     }
 
     #[test]
@@ -316,6 +328,12 @@ mod tests {
     }
 
     #[test]
+    fn octahedron_faces() {
+        let solid = PlatonicSolid::Octahedron;
+        assert_eq!(solid.faces().len(), 8);
+    }
+
+    #[test]
     fn octahedron_centered() {
         equidistant(make_shape(PlatonicSolid::Octahedron).vertices());
     }
@@ -349,6 +367,12 @@ mod tests {
     fn dodecahedron_vertices() {
         let solid = PlatonicSolid::Dodecahedron;
         assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn dodecahedron_faces() {
+        let solid = PlatonicSolid::Dodecahedron;
+        assert_eq!(solid.faces().len(), 12);
     }
 
     #[test]
@@ -425,6 +449,12 @@ mod tests {
     fn icosahedron_vertices() {
         let solid = PlatonicSolid::Icosahedron;
         assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn icosahedron_faces() {
+        let solid = PlatonicSolid::Icosahedron;
+        assert_eq!(solid.faces().len(), 20);
     }
 
     #[test]

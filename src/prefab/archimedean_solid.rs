@@ -1391,6 +1391,12 @@ mod tests {
     }
 
     #[test]
+    fn truncated_tetrahedron_faces() {
+        let solid = ArchimedeanSolid::TruncatedTetrahedron;
+        assert_eq!(solid.faces().len(), 8);
+    }
+
+    #[test]
     fn truncated_tetrahedron_centered() {
         equidistant(make_shape(ArchimedeanSolid::TruncatedTetrahedron).vertices());
     }
@@ -1412,6 +1418,12 @@ mod tests {
     fn cuboctahedron_vertices() {
         let solid = ArchimedeanSolid::Cuboctahedron;
         assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn cuboctahedron_faces() {
+        let solid = ArchimedeanSolid::Cuboctahedron;
+        assert_eq!(solid.faces().len(), 14);
     }
 
     #[test]
@@ -1439,6 +1451,12 @@ mod tests {
     }
 
     #[test]
+    fn truncated_hexahedron_faces() {
+        let solid = ArchimedeanSolid::TruncatedHexahedron;
+        assert_eq!(solid.faces().len(), 14);
+    }
+
+    #[test]
     fn truncated_hexahedron_centered() {
         equidistant(make_shape(ArchimedeanSolid::TruncatedHexahedron).vertices());
     }
@@ -1460,6 +1478,12 @@ mod tests {
     fn truncated_octahedron_vertices() {
         let solid = ArchimedeanSolid::TruncatedOctahedron;
         assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn truncated_octahedron_faces() {
+        let solid = ArchimedeanSolid::TruncatedOctahedron;
+        assert_eq!(solid.faces().len(), 14);
     }
 
     #[test]
@@ -1487,6 +1511,12 @@ mod tests {
     }
 
     #[test]
+    fn rhombicuboctahedron_faces() {
+        let solid = ArchimedeanSolid::Rhombicuboctahedron;
+        assert_eq!(solid.faces().len(), 26);
+    }
+
+    #[test]
     fn rhombicuboctahedron_centered() {
         equidistant(make_shape(ArchimedeanSolid::Rhombicuboctahedron).vertices());
     }
@@ -1508,6 +1538,12 @@ mod tests {
     fn truncated_cuboctahedron_vertices() {
         let solid = ArchimedeanSolid::TruncatedCuboctahedron;
         assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn truncated_cuboctahedron_faces() {
+        let solid = ArchimedeanSolid::TruncatedCuboctahedron;
+        assert_eq!(solid.faces().len(), 26);
     }
 
     #[test]
@@ -1535,6 +1571,12 @@ mod tests {
     }
 
     #[test]
+    fn snub_cuboctahedron_cw_faces() {
+        let solid = ArchimedeanSolid::SnubCuboctahedronCw;
+        assert_eq!(solid.faces().len(), 38);
+    }
+
+    #[test]
     fn snub_cuboctahedron_cw_centered() {
         equidistant(make_shape(ArchimedeanSolid::SnubCuboctahedronCw).vertices());
     }
@@ -1556,6 +1598,12 @@ mod tests {
     fn snub_cuboctahedron_ccw_vertices() {
         let solid = ArchimedeanSolid::SnubCuboctahedronCcw;
         assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn snub_cuboctahedron_ccw_faces() {
+        let solid = ArchimedeanSolid::SnubCuboctahedronCcw;
+        assert_eq!(solid.faces().len(), 38);
     }
 
     #[test]
@@ -1583,6 +1631,12 @@ mod tests {
     }
 
     #[test]
+    fn icosidodecahedron_faces() {
+        let solid = ArchimedeanSolid::Icosidodecahedron;
+        assert_eq!(solid.faces().len(), 32);
+    }
+
+    #[test]
     fn icosidodecahedron_centered() {
         equidistant(make_shape(ArchimedeanSolid::Icosidodecahedron).vertices());
     }
@@ -1604,6 +1658,12 @@ mod tests {
     fn truncated_dodecahedron_vertices() {
         let solid = ArchimedeanSolid::TruncatedDodecahedron;
         assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn truncated_dodecahedron_faces() {
+        let solid = ArchimedeanSolid::TruncatedDodecahedron;
+        assert_eq!(solid.faces().len(), 32);
     }
 
     #[test]
@@ -1631,6 +1691,12 @@ mod tests {
     }
 
     #[test]
+    fn truncated_icosahedron_faces() {
+        let solid = ArchimedeanSolid::TruncatedIcosahedron;
+        assert_eq!(solid.faces().len(), 32);
+    }
+
+    #[test]
     fn truncated_icosahedron_centered() {
         equidistant(make_shape(ArchimedeanSolid::TruncatedIcosahedron).vertices());
     }
@@ -1652,6 +1718,12 @@ mod tests {
     fn rhombicosidodecahedron_vertices() {
         let solid = ArchimedeanSolid::Rhombicosidodecahedron;
         assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn rhombicosidodecahedron_faces() {
+        let solid = ArchimedeanSolid::Rhombicosidodecahedron;
+        assert_eq!(solid.faces().len(), 62);
     }
 
     #[test]
@@ -1679,6 +1751,12 @@ mod tests {
     }
 
     #[test]
+    fn truncated_icosidodecahedron_faces() {
+        let solid = ArchimedeanSolid::TruncatedIcosidodecahedron;
+        assert_eq!(solid.faces().len(), 62);
+    }
+
+    #[test]
     fn truncated_icosidodecahedron_centered() {
         near_equidistant(2, make_shape(ArchimedeanSolid::TruncatedIcosidodecahedron).vertices());
     }
@@ -1703,6 +1781,12 @@ mod tests {
     }
 
     #[test]
+    fn snub_icosidodecahedron_cw_faces() {
+        let solid = ArchimedeanSolid::SnubIcosidodecahedronCw;
+        assert_eq!(solid.faces().len(), 92);
+    }
+
+    #[test]
     fn snub_icosidodecahedron_cw_centered() {
         near_equidistant(2, make_shape(ArchimedeanSolid::SnubIcosidodecahedronCw).vertices());
     }
@@ -1724,6 +1808,12 @@ mod tests {
     fn snub_icosidodecahedron_ccw_vertices() {
         let solid = ArchimedeanSolid::SnubIcosidodecahedronCcw;
         assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn snub_icosidodecahedron_ccw_faces() {
+        let solid = ArchimedeanSolid::SnubIcosidodecahedronCcw;
+        assert_eq!(solid.faces().len(), 92);
     }
 
     #[test]

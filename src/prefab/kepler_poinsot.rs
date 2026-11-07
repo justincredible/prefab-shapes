@@ -193,7 +193,9 @@ mod tests {
     use super::{KpPolyhedron, Polyhedral};
 
     use crate::{Shape, Shaper};
+    use crate::prefab::linear_algebra::is_coplanar;
     use crate::prefab::unit_test::{distance_neighbour, equidistant};
+    use std::collections::HashSet;
 
     type Real = f64;
 
@@ -202,6 +204,46 @@ mod tests {
 
     fn make_shape(solid: KpPolyhedron) -> Shape<Real, u8> {
         solid.shape(Default::default()).expect("Infallible shape")
+    }
+
+    #[test]
+    fn stellated_dodecahedron_vertices() {
+        let solid = KpPolyhedron::StellatedDodecahedron;
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len() - 20);
+    }
+
+    #[test]
+    fn stellated_dodecahedron_true_faces() {
+        let solid = KpPolyhedron::StellatedDodecahedron;
+        let mut true_faces: Vec<HashSet<usize>> = vec![];
+        for face in solid.faces() {
+            let none = true_faces.iter_mut()
+                .map(|true_face| {
+                    let face_union = true_face
+                        .union(&face.iter().map(Clone::clone).collect())
+                        .map(Clone::clone)
+                        .collect();
+                    (true_face, face_union)
+                })
+                .filter(|face_union_product: &(&mut HashSet<usize>, HashSet<usize>)| is_coplanar(
+                    &solid.vertices::<Real>(),
+                    &face_union_product.1.iter().map(Clone::clone).collect::<Vec<_>>())
+                )
+                .fold(true, |_, face_union_product: (&mut HashSet<usize>, HashSet<usize>)| {
+                    *face_union_product.0 = face_union_product.1;
+                    false
+                });
+            if none {
+                true_faces.push(face.into_iter().collect());
+            }
+        }
+        assert_eq!(true_faces.len(), 12);
+    }
+
+    #[test]
+    fn stellated_dodecahedron_render_faces() {
+        let solid = KpPolyhedron::StellatedDodecahedron;
+        assert_eq!(solid.faces().len(), 60);
     }
 
     #[test]
@@ -226,6 +268,18 @@ mod tests {
     }
 
     #[test]
+    fn great_dodecahedron_vertices() {
+        let solid = KpPolyhedron::GreatDodecahedron;
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn great_dodecahedron_faces() {
+        let solid = KpPolyhedron::GreatDodecahedron;
+        assert_eq!(solid.faces().len(), 12);
+    }
+
+    #[test]
     fn great_dodecahedron_centered() {
         equidistant(make_shape(KpPolyhedron::GreatDodecahedron).vertices());
     }
@@ -241,6 +295,46 @@ mod tests {
                 distance_neighbour(1., vertices, i, j);
             }
         }
+    }
+
+    #[test]
+    fn great_stellated_dodecahedron_vertices() {
+        let solid = KpPolyhedron::GreatStellatedDodecahedron;
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len() - 12);
+    }
+
+    #[test]
+    fn great_stellated_dodecahedron_true_faces() {
+        let solid = KpPolyhedron::GreatStellatedDodecahedron;
+        let mut true_faces: Vec<HashSet<usize>> = vec![];
+        for face in solid.faces() {
+            let none = true_faces.iter_mut()
+                .map(|true_face| {
+                    let face_union = true_face
+                        .union(&face.iter().map(Clone::clone).collect())
+                        .map(Clone::clone)
+                        .collect();
+                    (true_face, face_union)
+                })
+                .filter(|face_union_product: &(&mut HashSet<usize>, HashSet<usize>)| is_coplanar(
+                    &solid.vertices::<Real>(),
+                    &face_union_product.1.iter().map(Clone::clone).collect::<Vec<_>>())
+                )
+                .fold(true, |_, face_union_product: (&mut HashSet<usize>, HashSet<usize>)| {
+                    *face_union_product.0 = face_union_product.1;
+                    false
+                });
+            if none {
+                true_faces.push(face.into_iter().collect());
+            }
+        }
+        assert_eq!(true_faces.len(), 12);
+    }
+
+    #[test]
+    fn great_stellated_dodecahedron_render_faces() {
+        let solid = KpPolyhedron::GreatStellatedDodecahedron;
+        assert_eq!(solid.faces().len(), 60);
     }
 
     #[test]
@@ -262,6 +356,18 @@ mod tests {
                 distance_neighbour(PHI + 1., vertices, i, j);
             }
         }
+    }
+
+    #[test]
+    fn great_icosahedron_vertices() {
+        let solid = KpPolyhedron::GreatIcosahedron;
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn great_icosahedron_faces() {
+        let solid = KpPolyhedron::GreatIcosahedron;
+        assert_eq!(solid.faces().len(), 20);
     }
 
     #[test]
