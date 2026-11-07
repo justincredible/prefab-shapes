@@ -1254,22 +1254,21 @@ where C: Float + FloatConst
     }
 
     /// Height of a regular pentagon inscribed within the isogonal decagon.
-    /// Its vertices bisect the `self.top` length edges. Its center is the center of the decagon,
-    /// which agrees with the horizontal midpoint but not the vertical midpoint.
+    /// Its vertices bisect the `self.top` length edges. Its center is the center of the decagon.
     fn pentagon_height(&self) -> C {
         let (f1, f2, f5) = Self::basis();
 
         f1 / f2 * ((self.top + self.bottom) * (f5 + f2 * f5.sqrt()).sqrt() - self.top * Self::gradual().sin())
     }
 
-    /// The distance from the center to the end of the top edge.
+    /// The x-projection of the center to the end of the top edge.
     pub fn top_width(&self) -> C {
         let (f1, f2, _) = Self::basis();
 
         f1 / f2 * self.top
     }
 
-    /// The distance from the center to the top edge.
+    /// The distance from the center to the top midpoint.
     pub fn top_height(&self) -> C {
         let (f1, f2, f5) = Self::basis();
 
@@ -1277,22 +1276,22 @@ where C: Float + FloatConst
         (f1 - f1 / f5.sqrt() - f1 / f2 * C::epsilon()) * self.pentagon_height()
     }
 
-    /// The distance from the center to the bottom of the upper gradual edge.
+    /// The x-projection from the center to the bottom end of the upper gradual edge.
     pub fn upper_width(&self) -> C {
         self.top_width() + self.bottom * Self::gradual().cos()
     }
 
-    /// The distance from the center to the bottom of the upper gradual edge.
+    /// The y-projection from the center to the bottom end of the upper gradual edge.
     pub fn upper_height(&self) -> C {
         self.top_height() - self.bottom * Self::gradual().sin()
     }
 
-    /// The distance from the center to the intersection of the steep edges.
+    /// The x-projection from the center to the intersection of the steep edges.
     pub fn middle_width(&self) -> C {
         (self.top + self.bottom) * Self::gradual().cos()
     }
 
-    /// The signed distance from the center to the intersection of the steep edges.
+    /// The signed y-projection from the center to the intersection of the steep edges.
     /// Positive is above the center, negative below.
     pub fn middle_height(&self) -> C {
         let (_, f2, _) = Self::basis();
@@ -1304,24 +1303,24 @@ where C: Float + FloatConst
         }
     }
 
-    /// The distance from the center to the top of the lower gradual edge.
+    /// The x-projection from the center to the top end of the lower gradual edge.
     pub fn lower_width(&self) -> C {
         self.bottom_width() + self.top * Self::gradual().cos()
     }
 
-    /// The distance from the center to the top of the lower gradual edge.
+    /// The y-projection from the center to the top end of the lower gradual edge.
     pub fn lower_height(&self) -> C {
         self.bottom_height() - self.top * Self::gradual().sin()
     }
 
-    /// The distance from the center to the end of the bottom edge.
+    /// The x-projection from the center to the end of the bottom edge.
     pub fn bottom_width(&self) -> C {
         let (f1, f2, _) = Self::basis();
 
         f1 / f2 * self.bottom
     }
 
-    /// The distance from the center to the bottom edge.
+    /// The distance from the center to the bottom midpoint.
     pub fn bottom_height(&self) -> C {
         let (f1, f2, f5) = Self::basis();
 
