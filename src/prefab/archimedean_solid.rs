@@ -343,7 +343,7 @@ impl Polyhedral for ArchimedeanSolid {
                 let pent_middle: C = pentagon.middle();
                 let pent_width: C = pentagon.half_width();
                 let dec_center: C = pentagon.height();
-                let steep = (C::PI() * f2 / f5).sin();
+                let steep = pentagon.exterior_angle::<C>().sin();
 
                 vec![
                     [f0, pent_radius, f2 * pent_center],
@@ -399,7 +399,7 @@ impl Polyhedral for ArchimedeanSolid {
                 // Even precise values calculated at a higher precision only satisfy the edge lengths.
                 // This artificial error ensures the first vertex has the midpoint calculated radius.
                 let dec_center = pentagon.height::<C>() + fh * C::epsilon();
-                let steep = (C::PI() * f2 / f5).sin();
+                let steep = pentagon.exterior_angle::<C>().sin();
                 let decagon = IsogonalDecagon::new(f1, phi2);
                 // Both equivalent expressions have errors such that the exact value is between them.
                 let decagon_middle_height = fh * (decagon.upper_height() + phi * steep - decagon.lower_height());
@@ -576,7 +576,7 @@ impl Polyhedral for ArchimedeanSolid {
                 let pent_width: C = pentagon.half_width();
                 let dec_center: C = pentagon.height();
                 let hphi2 = fh + pent_width;
-                let steep = (C::PI() * f2 / f5).sin();
+                let steep = pentagon.exterior_angle::<C>().sin();
                 let decagon = IsogonalDecagon::new(f1, phi);
                 let ring = fh * (f2 - hphi2.powi(2) - (phi2 * (pent_radius - pent_center)).powi(2)).sqrt();
                 let pent_dec_height_diff = phi2 * pent_radius - decagon.bottom_height();
@@ -662,7 +662,7 @@ impl Polyhedral for ArchimedeanSolid {
                 let hphi2 = fh * phi2;
                 let pentagon = Polygon::new(5);
                 let dec_center: C = pentagon.height();
-                let steep = (C::PI() * f2 / f5).sin();
+                let steep = pentagon.exterior_angle::<C>().sin();
                 let outer_dec = IsogonalDecagon::new(f1, f2);
                 let inout_dec = IsogonalDecagon::new(phi2, f1);
                 let mid_dec = IsogonalDecagon::new(dphi, f1);
@@ -817,7 +817,7 @@ impl Polyhedral for ArchimedeanSolid {
                 let pent_width: C = pentagon.half_width();
                 let dec_center: C = pentagon.height();
                 let hphi2 = fh + pent_width;
-                let steep = (C::PI() * f2 / f5).sin();
+                let steep = pentagon.exterior_angle::<C>().sin();
                 let decagon = IsogonalDecagon::new(f1, phi);
                 let ring = fh * (f2 - hphi2.powi(2) - (phi2 * (pent_radius - pent_center)).powi(2)).sqrt();
                 let pent_dec_height_diff = phi2 * pent_radius - decagon.bottom_height();
@@ -923,7 +923,7 @@ impl Polyhedral for ArchimedeanSolid {
                 let pent_width: C = pentagon.half_width();
                 let dec_center: C = pentagon.height();
                 let hphi2 = fh + pent_width;
-                let steep = (C::PI() * f2 / f5).sin();
+                let steep = pentagon.exterior_angle::<C>().sin();
                 let decagon = IsogonalDecagon::new(f1, phi);
                 let ring = fh * (f2 - hphi2.powi(2) - (phi2 * (pent_radius - pent_center)).powi(2)).sqrt();
                 let pent_dec_height_diff = phi2 * pent_radius - decagon.bottom_height();
