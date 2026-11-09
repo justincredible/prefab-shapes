@@ -7,7 +7,7 @@ use super::linear_algebra::{magnitude_diff, magnitude_squared};
 pub(super) fn epsilon_error<C>(error: C)
 where C: Float
 {
-    assert!(error <= C::epsilon());
+    assert!(error.abs() <= C::epsilon());
 }
 
 /// Asserts the indexed `vertices` have a distance within epsilon.

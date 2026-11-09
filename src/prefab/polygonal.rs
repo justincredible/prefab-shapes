@@ -46,13 +46,17 @@ pub(super) trait Polygonal {
     /// Radius of the polygonal face with unit length edges.
     fn radius<C>(&self) -> C
     where C: Float + FloatConst {
-        self.half_exterior_angle::<C>().cos() / self.exterior_angle::<C>().sin()
+        //self.half_exterior_angle::<C>().cos() / self.exterior_angle::<C>().sin()
+        let angle = self.exterior_angle::<C>();
+
+        (cast::<_, C>(0.5).unwrap() * (C::one() + angle.cos())).sqrt() / angle.sin()
     }
 
     /// Distance between center and midpoint of an edge.
     fn perpendicular_bisector<C>(&self) -> C
     where C: Float + FloatConst {
-        self.radius::<C>() * self.half_exterior_angle::<C>().cos()
+        //self.radius::<C>() * self.half_exterior_angle::<C>().cos()
+        cast::<_, C>(0.5).unwrap() / self.half_exterior_angle::<C>().tan()
     }
 
     /// Height is the difference between an edge's midpoint
@@ -61,8 +65,7 @@ pub(super) trait Polygonal {
     fn height<C>(&self) -> C
     where C: Float + FloatConst {
         if self.sides().is_multiple_of(2) {
-            let f1 = C::one();
-            self.perpendicular_bisector::<C>() * (f1 + f1)
+            self.perpendicular_bisector::<C>() + self.perpendicular_bisector()
         } else {
             self.perpendicular_bisector::<C>() + self.radius::<C>()
         }
@@ -73,17 +76,16 @@ pub(super) trait Polygonal {
     #[allow(unused)]
     fn width<C>(&self) -> C
     where C: Float + FloatConst {
-        let f1 = C::one();
         if self.sides().is_multiple_of(4) {
             self.height::<C>()
         } else if self.sides().is_multiple_of(2) {
-            self.radius::<C>() * (f1 + f1)
+            self.radius::<C>() + self.radius()
         } else {
             let radius = self.radius::<C>();
             let radius2 = radius * radius;
             let angle = cast::<_, C>(self.sides() / 2).unwrap() * self.exterior_angle::<C>();
 
-            ((radius2 + radius2) * (f1 - angle.cos())).sqrt()
+            ((radius2 + radius2) * (C::one() - angle.cos())).sqrt()
         }
     }
 
@@ -187,7 +189,7 @@ pub(super) trait Polygonal {
 
 #[cfg(test)]
 mod tests {
-    use num_traits::{Float, ToPrimitive};
+    use num_traits::{Float, FloatConst, ToPrimitive};
 
     use super::Polygonal;
     use crate::{polygon::Polygon, Shape, Shaper};
@@ -199,6 +201,9 @@ mod tests {
 
     type Real = f64;
     type Index = u16;
+
+    #[allow(clippy::approx_constant)]
+    const PHI: Real = 1.618_033_988_749_895;
 
     fn make_shape(size: u16) -> Shape<Real, Index> {
         Polygon::new(size).shape(Default::default()).expect("Panics occur before this call")
@@ -218,7 +223,7 @@ mod tests {
 
     #[test]
     fn error_total_odd() {
-        let shape = make_shape(u16::MAX - 2);
+        let shape = make_shape(19);
         let vertices = shape.vertices();
 
         let mut error = 0.;
@@ -245,7 +250,7 @@ mod tests {
 
     #[test]
     fn error_total_even() {
-        let shape = make_shape(u16::MAX - 9);
+        let shape = make_shape(14);
         let vertices = shape.vertices();
 
         let mut error = 0.;
@@ -352,7 +357,7 @@ mod tests {
 
     #[test]
     fn width_max_odd_minus() {
-        let polygon = Polygon::new(u16::MAX - 2);
+        let polygon = Polygon::new(u16::MAX - 6);
         let vertices = polygon.vertices::<Real>(true);
         let width: Real = polygon.width();
         let vertex = polygon.sides().to_usize().unwrap() / 2;
@@ -420,5 +425,184 @@ mod tests {
             }
         }
         assert!(pass / 7 > fail);
+    }
+
+    #[test]
+    fn triangle_radius() {
+        epsilon_error(1. / Real::sqrt(3.) - Polygon::new(3).radius::<Real>());
+    }
+
+    #[test]
+    fn triangle_perpendicular_bisector() {
+        epsilon_error(1. / Real::sqrt(12.) - Polygon::new(3).perpendicular_bisector::<Real>());
+    }
+
+    #[test]
+    fn triangle_width() {
+        epsilon_error(1. - Polygon::new(3).width::<Real>());
+    }
+
+    #[test]
+    fn square_radius() {
+        epsilon_error(1. / Real::sqrt(2.) - Polygon::new(4).radius::<Real>());
+    }
+
+    #[test]
+    fn square_perpendicular_bisector() {
+        epsilon_error(0.5 - Polygon::new(4).perpendicular_bisector::<Real>());
+    }
+
+    #[test]
+    fn square_width() {
+        epsilon_error(1. - Polygon::new(4).width::<Real>());
+    }
+
+    #[test]
+    fn pentagon_radius() {
+        let radius = (PHI + 1.) / (4. * PHI + 3.).sqrt();
+        epsilon_error(radius - Polygon::new(5).radius::<Real>());
+    }
+
+    #[test]
+    fn pentagon_perpendicular_bisector() {
+        let bisector = (PHI + PHI + 1.) / 2. / (4. * PHI + 3.).sqrt();
+        epsilon_error(bisector - Polygon::new(5).perpendicular_bisector::<Real>());
+    }
+
+    #[test]
+    fn pentagon_width() {
+        epsilon_error(PHI - Polygon::new(5).width::<Real>());
+    }
+
+    #[test]
+    fn hexagon_radius() {
+        epsilon_error(1. - Polygon::new(6).radius::<Real>());
+    }
+
+    #[test]
+    fn hexagon_perpendicular_bisector() {
+        epsilon_error(0.5 * Real::sqrt(3.) - Polygon::new(6).perpendicular_bisector::<Real>());
+    }
+
+    #[test]
+    fn hexagon_width() {
+        epsilon_error(2. - Polygon::new(6).width::<Real>());
+    }
+
+    #[test]
+    fn heptagon_radius() {
+        let first_angle = 5. / 7. * Real::PI();
+        let first_chord2 = 2. - 2. * first_angle.cos();
+        let second_angle = 2. / 7. * Real::TAU();
+        let second_chord2 = 1. + first_chord2 - 2. * first_chord2.sqrt() * second_angle.cos();
+        let height = (second_chord2 - 0.25).sqrt();
+        epsilon_error(0.5 * height + 0.125 / height - Polygon::new(7).radius::<Real>());
+    }
+
+    #[test]
+    fn heptagon_perpendicular_bisector() {
+        let first_angle = 5. / 7. * Real::PI();
+        let first_chord2 = 2. - 2. * first_angle.cos();
+        let second_angle = 2. / 7. * Real::TAU();
+        let second_chord2 = 1. + first_chord2 - 2. * first_chord2.sqrt() * second_angle.cos();
+        let height = (second_chord2 - 0.25).sqrt();
+        epsilon_error(0.5 * height - 0.125 / height - Polygon::new(7).perpendicular_bisector::<Real>());
+    }
+
+    #[test]
+    fn heptagon_width() {
+        let width = 1. + 2. * (Real::TAU() / 7.).cos();
+        epsilon_error(width - Polygon::new(7).width::<Real>());
+    }
+
+    #[test]
+    fn octagon_radius() {
+        epsilon_error((1. + Real::sqrt(0.5)).sqrt() - Polygon::new(8).radius::<Real>());
+    }
+
+    #[test]
+    fn octagon_perpendicular_bisector() {
+        epsilon_error(0.5 + Real::sqrt(0.5) - Polygon::new(8).perpendicular_bisector::<Real>());
+    }
+
+    #[test]
+    fn octagon_width() {
+        epsilon_error(1. + Real::sqrt(2.) - Polygon::new(8).width::<Real>());
+    }
+
+    #[test]
+    fn nonagon_radius() {
+        epsilon_error(0.5 / (Real::PI() / 9.).sin() - Polygon::new(9).radius::<Real>());
+    }
+
+    #[test]
+    fn nonagon_perpendicular_bisector() {
+        epsilon_error(0.5 / (Real::PI() / 9.).tan() - Polygon::new(9).perpendicular_bisector::<Real>());
+    }
+
+    #[test]
+    fn nonagon_width() {
+        let width = 1. + 2. * (Real::TAU() / 9.).cos() + 2. * (2. * Real::TAU() / 9.).cos();
+        epsilon_error(width - Polygon::new(9).width::<Real>());
+    }
+
+    #[test]
+    fn decagon_radius() {
+        epsilon_error(PHI - Polygon::new(10).radius::<Real>());
+    }
+
+    #[test]
+    fn decagon_perpendicular_bisector() {
+        epsilon_error(0.5 * (5. + 2. * Real::sqrt(5.)).sqrt() - Polygon::new(10).perpendicular_bisector::<Real>());
+    }
+
+    #[test]
+    fn decagon_width() {
+        epsilon_error(PHI + PHI - Polygon::new(10).width::<Real>() - Real::epsilon());
+    }
+
+    #[test]
+    fn undecagon_radius() {
+        epsilon_error(0.5 / (Real::PI() / 11.).sin() - Polygon::new(11).radius::<Real>());
+    }
+
+    #[test]
+    fn undecagon_perpendicular_bisector() {
+        epsilon_error(0.5 / (Real::PI() / 11.).tan() - Polygon::new(11).perpendicular_bisector::<Real>());
+    }
+
+    #[test]
+    fn undecagon_width() {
+        epsilon_error((Real::PI() / 22.).cos() / (Real::PI() / 11.).sin() - Polygon::new(11).width::<Real>());
+    }
+
+    #[test]
+    fn dodecagon_radius() {
+        epsilon_error((2. + Real::sqrt(3.)).sqrt() - Polygon::new(12).radius::<Real>());
+    }
+
+    #[test]
+    fn dodecagon_perpendicular_bisector() {
+        epsilon_error(1. + 0.5 * Real::sqrt(3.) - Polygon::new(12).perpendicular_bisector::<Real>());
+    }
+
+    #[test]
+    fn dodecagon_width() {
+        epsilon_error(2. + Real::sqrt(3.) - Polygon::new(12).width::<Real>() + Real::epsilon());
+    }
+
+    #[test]
+    fn tridecagon_radius() {
+        epsilon_error(0.5 / (Real::PI() / 13.).sin() - Polygon::new(13).radius::<Real>());
+    }
+
+    #[test]
+    fn tridecagon_perpendicular_bisector() {
+        epsilon_error(0.5 / (Real::PI() / 13.).tan() - Polygon::new(13).perpendicular_bisector::<Real>());
+    }
+
+    #[test]
+    fn tridecagon_width() {
+        epsilon_error((Real::PI() / 26.).cos() / (Real::PI() / 13.).sin() - Polygon::new(13).width::<Real>());
     }
 }

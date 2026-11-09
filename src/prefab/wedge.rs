@@ -122,11 +122,11 @@ mod tests {
 
         let a = vertices[0];
         let b = vertices[vertices.len() - 4];
-        epsilon_error((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]).abs());
+        epsilon_error(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
 
         let a = vertices[1];
         let b = vertices[vertices.len() - 3];
-        epsilon_error((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]).abs());
+        epsilon_error(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
     }
 
     #[test]
