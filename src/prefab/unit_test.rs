@@ -18,14 +18,6 @@ where C: Float
     assert!(C::abs(distance - magnitude_diff(vertices[i], vertices[j])) / distance <= C::epsilon());
 }
 
-/// Asserts the indexed `vertices` have a distance within `epsilons` * epsilon.
-#[inline]
-pub(super) fn near_distance_neighbour<C>(distance: C, epsilons: impl Into<C>, vertices: &[[C; 3]], i: usize, j: usize)
-where C: Float
-{
-    assert!(C::abs(distance - magnitude_diff(vertices[i], vertices[j])) / distance <= epsilons.into() * C::epsilon());
-}
-
 /// Asserts all vertices are equidistant to the origin.
 #[inline]
 pub(super) fn equidistant<C>(vertices: &[[C; 3]])
