@@ -824,6 +824,11 @@ impl Polyhedral for ArchimedeanSolid {
                 let dec_inner = ring + (f1 - fh * hphi2 - pent_dec_height_diff.powi(2)).sqrt();
                 let dec_outer = dec_inner + (f1 - (decagon.top_height() - dec_center).powi(2)).sqrt();
                 let pent_outer = dec_outer + (f1 - (dec_center - pent_center).powi(2)).sqrt();
+                // These adjustments help some edges and do not trouble the others.
+                let ring = ring - fh * C::epsilon();
+                let hphi2 = hphi2 - fh * C::epsilon();
+                let steep = steep + fh * C::epsilon();
+                let dec_inner = dec_inner + fh * C::epsilon();
                 let z_axis = [f0, f0, f1];
                 let mid_down = [f0, -f2 / sr5, f1 / sr5];
                 let right_mid = rotation_z(mid_down, pentagon.exterior_angle());
@@ -836,7 +841,7 @@ impl Polyhedral for ArchimedeanSolid {
                 // The artificial error corrects the numerical error of this expression.
                 let far = (p_len2 / xi_len.powi(2) - pent_radius.powi(2)).sqrt() + (f5 + f1) * C::epsilon();
                 // The artificial error offsets the numerical error of the following expression.
-                let error = (f5 + f5 - fh + fh.powi(2)) * C::epsilon();
+                let error = (f5 + f5 - fh + fh.powi(3)) * C::epsilon();
                 // q = (1,1,ϕ³); a = (0,1,ϕ); angle = arccos((p - proj(a,p)·(q - proj(a,q)) / |p| / |q|));
                 let angle = (phi2 * (xi + f2) * (f1 - xi).sqrt() / (xi + xi)).acos() + error;
                 let distance = pent_outer - far;
@@ -930,6 +935,11 @@ impl Polyhedral for ArchimedeanSolid {
                 let dec_inner = ring + (f1 - fh * hphi2 - pent_dec_height_diff.powi(2)).sqrt();
                 let dec_outer = dec_inner + (f1 - (decagon.top_height() - dec_center).powi(2)).sqrt();
                 let pent_outer = dec_outer + (f1 - (dec_center - pent_center).powi(2)).sqrt();
+                // These adjustments help some edges and do not trouble the others.
+                let ring = ring - fh * C::epsilon();
+                let hphi2 = hphi2 - fh * C::epsilon();
+                let steep = steep + fh * C::epsilon();
+                let dec_inner = dec_inner + fh * C::epsilon();
                 let z_axis = [f0, f0, f1];
                 let mid_down = [f0, -f2 / sr5, f1 / sr5];
                 let right_mid = rotation_z(mid_down, pentagon.exterior_angle());
@@ -942,7 +952,7 @@ impl Polyhedral for ArchimedeanSolid {
                 // The artificial error corrects the numerical error of this expression.
                 let far = (p_len2 / xi_len.powi(2) - pent_radius.powi(2)).sqrt() + (f5 + f1) * C::epsilon();
                 // The artificial error offsets the numerical error of the following expression.
-                let error = (f5 + f5 - fh + fh.powi(2)) * C::epsilon();
+                let error = (f5 + f5 - fh + fh.powi(3)) * C::epsilon();
                 // q = (1,1,ϕ³); a = (0,1,ϕ); angle = arccos((p - proj(a,p)·(q - proj(a,q)) / |p| / |q|));
                 let angle = (phi2 * (xi + f2) * (f1 - xi).sqrt() / (xi + xi)).acos() + error;
                 let distance = pent_outer - far;
@@ -1375,7 +1385,7 @@ mod tests {
     use super::{ArchimedeanSolid, Polyhedral};
 
     use crate::{Shape, Shaper};
-    use crate::prefab::unit_test::{distance_neighbour, equidistant, near_distance_neighbour};
+    use crate::prefab::unit_test::{distance_neighbour, equidistant};
 
     type Real = f64;
 
@@ -1798,7 +1808,7 @@ mod tests {
 
         for i in 0..solid.vertex_count() {
             for j in solid.edges()[i].iter().map(Clone::clone).filter(|&x| x > i) {
-                near_distance_neighbour(1., 2, vertices, i, j);
+                distance_neighbour(1., vertices, i, j);
             }
         }
     }
@@ -1828,7 +1838,7 @@ mod tests {
 
         for i in 0..solid.vertex_count() {
             for j in solid.edges()[i].iter().map(Clone::clone).filter(|&x| x > i) {
-                near_distance_neighbour(1., 2, vertices, i, j);
+                distance_neighbour(1., vertices, i, j);
             }
         }
     }
