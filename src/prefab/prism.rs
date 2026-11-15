@@ -149,6 +149,34 @@ mod tests {
     }
 
     #[test]
+    fn u8_max_sides() {
+        let _: Shape<f32, u8> = Prism::new(128, false).shape(Default::default()).unwrap();
+    }
+
+    #[test]
+    #[should_panic]
+    fn u8_overflow() {
+        let _: Shape<f32, u8> = Prism::new(129, false).shape(Default::default()).expect("ShapingError :");
+    }
+
+    #[test]
+    fn u16_min_sides() {
+        make_shape(129, false);
+    }
+
+    #[test]
+    fn u16_max_sides() {
+        make_shape(u16::MAX / 2 + 1, false);
+    }
+
+    #[test]
+    #[should_panic]
+    fn u16_overflow() {
+        let _: Shape<f32, u16> = Prism::new(u16::MAX / 2 + 2, false).shape(Default::default())
+            .expect("ShapingError :");
+    }
+
+    #[test]
     fn prism_ring_edges_odd() {
         let sides = u16::MAX / 2;
         let shape = make_shape(sides, false);

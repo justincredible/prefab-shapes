@@ -116,6 +116,33 @@ mod tests {
     }
 
     #[test]
+    fn u8_max_sides() {
+        let _: Shape<f32, u8> = Wedge::new(254).shape(Default::default()).unwrap();
+    }
+
+    #[test]
+    #[should_panic]
+    fn u8_overflow() {
+        let _: Shape<f32, u8> = Wedge::new(255).shape(Default::default()).expect("ShapingError :");
+    }
+
+    #[test]
+    fn u16_min_sides() {
+        make_shape(255);
+    }
+
+    #[test]
+    fn u16_max_sides() {
+        make_shape(u16::MAX-1);
+    }
+
+    #[test]
+    #[should_panic]
+    fn u16_overflow() {
+        let _: Shape<f32, u16> = Wedge::new(u16::MAX).shape(Default::default()).expect("ShapingError :");
+    }
+
+    #[test]
     fn right_apices_dot() {
         let shape = make_shape(4);
         let vertices = shape.vertices();

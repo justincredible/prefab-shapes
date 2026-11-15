@@ -95,6 +95,27 @@ mod tests {
     }
 
     #[test]
+    fn u8_max_sides() {
+        let _: Shape<f32, u8> = Pyramid::new(255).shape(Default::default()).unwrap();
+    }
+
+    #[test]
+    #[should_panic]
+    fn u8_overflow() {
+        let _: Shape<f32, u8> = Pyramid::new(256).shape(Default::default()).expect("ShapingError :");
+    }
+
+    #[test]
+    fn u16_min_sides() {
+        make_shape(256);
+    }
+
+    #[test]
+    fn u16_max_sides() {
+        make_shape(u16::MAX);
+    }
+
+    #[test]
     fn right_center_odd_lowest() {
         let shape = make_shape(3);
         let vertices = shape.vertices();

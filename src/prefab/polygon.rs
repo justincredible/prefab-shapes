@@ -1,6 +1,7 @@
 use std::ops::AddAssign;
 
 use num_traits::{Float, FloatConst, NumCast, Unsigned, zero};
+use num_traits::bounds::UpperBounded;
 
 use crate::prefab::polygonal::{Polygonal, PolygonalSides};
 use crate::shapes::{Configuration, Shape, Shaper, ShapingError};
@@ -33,9 +34,13 @@ impl Polygonal for Polygon {
 impl<C, I> Shaper<C, I> for Polygon
 where
     C: Float + FloatConst,
-    I: AddAssign + Copy + NumCast + Unsigned,
+    I: AddAssign + Copy + NumCast + Unsigned + UpperBounded,
 {
     fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
+        if I::max_value().to_usize().map(|u| u < (self.sides()-1).into()).unwrap_or_default() {
+            return Err(ShapingError::IndexOverflow);
+        }
+
         let left_right = self.left_right_front_facing(config.orientation);
         let vertices = self.vertices(left_right);
 
@@ -95,12 +100,12 @@ mod tests {
     #[test]
     #[should_panic]
     fn u8_overflow() {
-        let _: Shape<f32, u8> = Polygon::new(257).shape(Default::default()).expect("Panics occur before this call");
+        let _: Shape<f32, u8> = Polygon::new(257).shape(Default::default()).expect("ShapingError :");
     }
 
     #[test]
     fn u16_min_sides() {
-        let _: Shape<f32, u16> = Polygon::new(257).shape(Default::default()).unwrap();
+        make_shape(257);
     }
 
     #[test]
