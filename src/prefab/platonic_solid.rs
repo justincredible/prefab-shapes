@@ -212,9 +212,7 @@ mod tests {
     use super::{PlatonicSolid, Polyhedral};
 
     use crate::{Shape, Shaper};
-    use crate::prefab::unit_test::{distance_neighbour, equidistant};
-
-    type Real = f64;
+    use crate::prefab::unit_test::{distance_neighbour, equidistant, Real};
 
     #[allow(clippy::approx_constant)]
     const PHI: Real = 1.618_033_988_749_895;

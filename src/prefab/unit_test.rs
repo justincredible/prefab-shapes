@@ -2,6 +2,8 @@ use num_traits::Float;
 
 use super::linear_algebra::{magnitude_diff, magnitude_squared};
 
+pub type Real = f64;
+
 /// Asserts `error` is less than epsilon.
 #[inline]
 pub(super) fn epsilon_error<C>(error: C)

@@ -1385,9 +1385,7 @@ mod tests {
     use super::{ArchimedeanSolid, Polyhedral};
 
     use crate::{Shape, Shaper};
-    use crate::prefab::unit_test::{distance_neighbour, equidistant};
-
-    type Real = f64;
+    use crate::prefab::unit_test::{distance_neighbour, equidistant, Real};
 
     fn make_shape(solid: ArchimedeanSolid) -> Shape<Real, u8> {
         solid.shape(Default::default()).expect("Infallible shape")

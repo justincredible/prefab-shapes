@@ -196,16 +196,13 @@ mod tests {
 
     use super::super::{
         linear_algebra::magnitude_diff,
-        unit_test::{distance_neighbour, epsilon_error},
+        unit_test::{distance_neighbour, epsilon_error, Real},
     };
-
-    type Real = f64;
-    type Index = u16;
 
     #[allow(clippy::approx_constant)]
     const PHI: Real = 1.618_033_988_749_895;
 
-    fn make_shape(size: u16) -> Shape<Real, Index> {
+    fn make_shape(size: u16) -> Shape<Real, u16> {
         Polygon::new(size).shape(Default::default()).expect("Panics occur before this call")
     }
 

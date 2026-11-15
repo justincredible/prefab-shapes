@@ -194,10 +194,8 @@ mod tests {
 
     use crate::{Shape, Shaper};
     use crate::prefab::linear_algebra::is_coplanar;
-    use crate::prefab::unit_test::{distance_neighbour, equidistant};
+    use crate::prefab::unit_test::{distance_neighbour, equidistant, Real};
     use std::collections::HashSet;
-
-    type Real = f64;
 
     #[allow(clippy::approx_constant)]
     const PHI: Real = 1.618_033_988_749_895;
