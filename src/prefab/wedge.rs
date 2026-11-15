@@ -107,7 +107,7 @@ mod tests {
     use super::{Wedge, Shape, Shaper};
 
     use super::super::{
-        linear_algebra::magnitude_squared,
+        linear_algebra::{dot, magnitude_squared, vector},
         unit_test::epsilon_error,
     };
 
@@ -122,11 +122,11 @@ mod tests {
 
         let a = vertices[0];
         let b = vertices[vertices.len() - 4];
-        epsilon_error(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
+        epsilon_error(dot(a, b));
 
         let a = vertices[1];
         let b = vertices[vertices.len() - 3];
-        epsilon_error(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
+        epsilon_error(dot(a, b));
     }
 
     #[test]
@@ -138,17 +138,15 @@ mod tests {
         let b = vertices[vertices.len() - 4];
         let c = vertices[vertices.len() - 2];
         epsilon_error(
-            magnitude_squared([a[0] - b[0], a[1] - b[1], a[2] - b[2]]) -
-            magnitude_squared([a[0] - c[0], a[1] - c[1], a[2] - c[2]]) -
-            magnitude_squared([c[0] - b[0], c[1] - b[1], c[2] - b[2]]));
+            magnitude_squared(vector(b, a)) - magnitude_squared(vector(b, c)) - magnitude_squared(vector(c, a))
+        );
 
         let a = vertices[1];
         let b = vertices[vertices.len() - 3];
         let c = vertices[vertices.len() - 1];
         epsilon_error(
-            magnitude_squared([a[0] - b[0], a[1] - b[1], a[2] - b[2]]) -
-            magnitude_squared([a[0] - c[0], a[1] - c[1], a[2] - c[2]]) -
-            magnitude_squared([c[0] - b[0], c[1] - b[1], c[2] - b[2]]));
+            magnitude_squared(vector(b, a)) - magnitude_squared(vector(b, c)) - magnitude_squared(vector(c, a))
+        );
     }
 }
 

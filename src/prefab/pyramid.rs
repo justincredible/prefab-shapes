@@ -86,7 +86,7 @@ mod tests {
     use super::{Pyramid, Shape, Shaper};
 
     use super::super::{
-        linear_algebra::magnitude_diff,
+        linear_algebra::{dot, magnitude_diff},
         unit_test::{distance_neighbour, epsilon_error},
     };
 
@@ -174,7 +174,7 @@ mod tests {
         for i in 0..vertices.len() / 2 {
             let a = vertices[i];
             let b = vertices[vertices.len() - 1];
-            epsilon_error(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
+            epsilon_error(dot(a, b));
         }
     }
 
@@ -186,7 +186,7 @@ mod tests {
         for i in 0..vertices.len() / 2 {
             let a = vertices[i];
             let b = vertices[vertices.len() - 1];
-            epsilon_error(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
+            epsilon_error(dot(a, b));
         }
     }
 
@@ -198,7 +198,7 @@ mod tests {
         for i in 0..vertices.len() / 2 {
             let a = vertices[i];
             let b = vertices[vertices.len() - 1];
-            epsilon_error(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
+            epsilon_error(dot(a, b));
         }
     }
 
@@ -210,7 +210,7 @@ mod tests {
         for i in 0..vertices.len() / 2 {
             let a = vertices[i];
             let b = vertices[vertices.len() - 1];
-            epsilon_error(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
+            epsilon_error(dot(a, b));
         }
     }
 }
