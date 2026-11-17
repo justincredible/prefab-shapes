@@ -369,20 +369,20 @@ pub fn run_ui(ctx: &egui::Context, raw_input: egui::RawInput, state: &mut super:
                                 egui::ComboBox::from_id_salt(0)
                                     .show_ui(ui, |ui| {
                                         ui.selectable_value(&mut state.shape, 14, "Truncated Tetrahedron");
-                                        ui.selectable_value(&mut state.shape, 15, "Cuboctahedron");
-                                        ui.selectable_value(&mut state.shape, 16, "Truncated Hexahedron");
-                                        ui.selectable_value(&mut state.shape, 17, "Truncated Octahedron");
-                                        ui.selectable_value(&mut state.shape, 18, "Rhombicuboctahedron");
-                                        ui.selectable_value(&mut state.shape, 19, "Truncated Cuboctahedron");
-                                        ui.selectable_value(&mut state.shape, 20, "Snub Cuboctahedron Clockwise");
-                                        ui.selectable_value(&mut state.shape, 21, "Snub Cuboctahedron Counterclockwise");
-                                        ui.selectable_value(&mut state.shape, 22, "Icosidodecahedron");
-                                        ui.selectable_value(&mut state.shape, 23, "Truncated Dodecahedron");
-                                        ui.selectable_value(&mut state.shape, 24, "Truncated Icosahedron");
+                                        ui.selectable_value(&mut state.shape, 15, "Truncated Octahedron");
+                                        ui.selectable_value(&mut state.shape, 16, "Truncated Icosahedron");
+                                        ui.selectable_value(&mut state.shape, 17, "Truncated Hexahedron");
+                                        ui.selectable_value(&mut state.shape, 18, "Truncated Dodecahedron");
+                                        ui.selectable_value(&mut state.shape, 19, "Cuboctahedron");
+                                        ui.selectable_value(&mut state.shape, 20, "Rhombicuboctahedron");
+                                        ui.selectable_value(&mut state.shape, 21, "Snub Cuboctahedron Clockwise");
+                                        ui.selectable_value(&mut state.shape, 22, "Snub Cuboctahedron Counterclockwise");
+                                        ui.selectable_value(&mut state.shape, 23, "Truncated Cuboctahedron");
+                                        ui.selectable_value(&mut state.shape, 24, "Icosidodecahedron");
                                         ui.selectable_value(&mut state.shape, 25, "Rhombicosidodecahedron");
-                                        ui.selectable_value(&mut state.shape, 26, "Truncated Icosidodecahedron");
-                                        ui.selectable_value(&mut state.shape, 27, "Snub Icosidodecahedron Clockwise");
-                                        ui.selectable_value(&mut state.shape, 28, "Snub Icosidodecahedron Counterclockwise");
+                                        ui.selectable_value(&mut state.shape, 26, "Snub Icosidodecahedron Clockwise");
+                                        ui.selectable_value(&mut state.shape, 27, "Snub Icosidodecahedron Counterclockwise");
+                                        ui.selectable_value(&mut state.shape, 28, "Truncated Icosidodecahedron");
                                     });
                             });
                         },
