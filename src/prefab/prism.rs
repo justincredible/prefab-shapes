@@ -76,7 +76,7 @@ where
         let mut indices = self.indices();
         let sides = self.polygon.sides as usize;
         let base = cast::<_, I>(sides).ok_or(ShapingError::IndexOverflow)?;
-        // check all vertices do not exceed index types maximum
+        // check all vertices do not exceed index type's maximum
         cast::<_, I>(vertices.len() - 1).ok_or(ShapingError::IndexOverflow)?;
         for index in self.indices::<I>() {
             indices.push(index + base);
