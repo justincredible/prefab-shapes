@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Reorient `Icosahedron` and `GreatIcosahedron`.
 * Add Archimedean solids.
 * Fix boundary error in `Polygon`.
 * Add prisms.
