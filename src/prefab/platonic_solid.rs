@@ -122,24 +122,24 @@ impl Polyhedral for PlatonicSolid {
                 let fh = f1 / f2;
                 let pentagon = Polygon::new(5);
                 let pent_radius = pentagon.radius();
-                let pent_center = pentagon.perpendicular_bisector();
+                let pent_center: C = pentagon.perpendicular_bisector();
                 let pent_width: C = pentagon.half_width();
-                let pent_middle: C = pentagon.middle();
+                let pent_middle = pentagon.middle();
                 let apex = (pent_width / fh - fh) * pent_radius;
 
                 vec![
-                    [f0, apex, f0],
-                    [f0, fh * pent_radius, -pent_radius],
-                    [-pent_width, fh * pent_radius, -pent_middle],
-                    [pent_width, fh * pent_radius, -pent_middle],
-                    [-fh, fh * pent_radius, pent_center],
-                    [fh, fh * pent_radius, pent_center],
-                    [-fh, -fh * pent_radius, -pent_center],
-                    [fh, -fh * pent_radius, -pent_center],
-                    [-pent_width, -fh * pent_radius, pent_middle],
-                    [pent_width, -fh * pent_radius, pent_middle],
-                    [f0, -fh * pent_radius, pent_radius],
-                    [f0, -apex, f0],
+                    [f0, f0, apex],
+                    [f0, pent_radius, fh * pent_radius],
+                    [-pent_width, pent_middle, fh * pent_radius],
+                    [pent_width, pent_middle, fh * pent_radius],
+                    [-fh, -pent_center, fh * pent_radius],
+                    [fh, -pent_center, fh * pent_radius],
+                    [-fh, pent_center, -fh * pent_radius],
+                    [fh, pent_center, -fh * pent_radius],
+                    [-pent_width, -pent_middle, -fh * pent_radius],
+                    [pent_width, -pent_middle, -fh * pent_radius],
+                    [f0, -pent_radius, -fh * pent_radius],
+                    [f0, f0, -apex],
                 ]
             },
         }

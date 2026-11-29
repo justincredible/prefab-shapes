@@ -39,7 +39,6 @@ impl Polyhedral for KpPolyhedron {
 
                 PlatonicSolid::Icosahedron.vertices()
                     .into_iter()
-                    .map(|[x,y,z]: [C; 3]| [x,-z,y])
                     .chain([
                         [-fh * psi2, psi2 * pent_center, fh * pent_radius],
                         [fh * psi2, psi2 * pent_center, fh * pent_radius],
@@ -62,12 +61,6 @@ impl Polyhedral for KpPolyhedron {
                         [-fh * psi2, -psi2 * pent_center, -fh * pent_radius],
                         [fh * psi2, -psi2 * pent_center, -fh * pent_radius],
                     ])
-                    .collect()
-            },
-            Self::GreatDodecahedron => {
-                PlatonicSolid::Icosahedron.vertices()
-                    .into_iter()
-                    .map(|[x,y,z]: [C; 3]| [x,-z,y])
                     .collect()
             },
             Self::GreatStellatedDodecahedron => {
@@ -105,12 +98,7 @@ impl Polyhedral for KpPolyhedron {
                     ])
                     .collect()
             },
-            Self::GreatIcosahedron => {
-                PlatonicSolid::Icosahedron.vertices()
-                    .into_iter()
-                    .map(|[x,y,z]: [C; 3]| [x,z,y])
-                    .collect()
-            },
+            Self::GreatDodecahedron | Self::GreatIcosahedron => PlatonicSolid::Icosahedron.vertices(),
         }
     }
 
