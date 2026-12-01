@@ -5,6 +5,7 @@ use glow::*;
 use sdl2::image::LoadSurface;
 use sdl2::surface::Surface;
 
+use prefab_shapes::archimedean_solid::ArchimedeanSolid;
 use prefab_shapes::kepler_poinsot::KpPolyhedron;
 use prefab_shapes::platonic_solid::PlatonicSolid;
 use prefab_shapes::polygon::Polygon;
@@ -78,6 +79,21 @@ fn main() -> Result<(), ShapingError> {
         Shape::new(&gl, Wedge::new(state.sides).shape(config)?),
         Shape::new(&gl, Prism::new(state.sides, false).shape(config)?),
         Shape::new(&gl, Prism::new(state.sides, true).shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::TruncatedTetrahedron.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::TruncatedOctahedron.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::TruncatedIcosahedron.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::TruncatedHexahedron.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::TruncatedDodecahedron.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::Cuboctahedron.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::Rhombicuboctahedron.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::SnubCuboctahedronCw.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::SnubCuboctahedronCcw.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::TruncatedCuboctahedron.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::Icosidodecahedron.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::Rhombicosidodecahedron.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::SnubIcosidodecahedronCw.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::SnubIcosidodecahedronCcw.shape(config)?),
+        Shape::new(&gl, ArchimedeanSolid::TruncatedIcosidodecahedron.shape(config)?),
     ];
 
     let rh_cross = config.orientation.is_ccw() && config.orientation.is_right()
@@ -138,16 +154,23 @@ fn main() -> Result<(), ShapingError> {
             state.rotation *= state.rotation_delta;
         }
 
-        let scale = Vec3::ONE * if state.shape == 0 || state.shape == 10 || state.shape == 11 {
-            let sides = state.sides as f32;
-            f32::sin(consts::TAU / sides) / f32::cos(consts::PI / sides)
-        } else if state.shape == 12 || state.shape == 13 {
-            let sides = state.sides as f32;
-            0.75 * f32::sin(consts::TAU / sides) / f32::cos(consts::PI / sides)
-        } else if state.shape == 4 || state.shape == 8 {
-            0.7
-        } else {
-            1.0
+        let scale = Vec3::ONE * match state.shape {
+            0 | 10 | 11 => {
+                let sides = state.sides as f32;
+                f32::sin(consts::TAU / sides) / f32::cos(consts::PI / sides)
+            },
+            12 | 13 => {
+                let sides = state.sides as f32;
+                0.75 * f32::sin(consts::TAU / sides) / f32::cos(consts::PI / sides)
+            },
+            28 => 0.25,
+            18 => 0.3,
+            16 | 23 | 25 | 26 | 27 => 0.4,
+            17 => 0.55,
+            15 | 24 => 0.6,
+            4 | 8 | 20 | 21 | 22 => 0.7,
+            14 => 0.8,
+            _ => 1.0,
         };
 
         let matrix = Mat4::from_scale_rotation_translation(scale, state.rotation.normalize(), Vec3::ZERO);

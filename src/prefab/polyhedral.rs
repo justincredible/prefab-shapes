@@ -1,9 +1,9 @@
 use std::collections::HashSet;
 
-use num_traits::{cast, Float, FloatConst, NumCast, one, Unsigned, zero};
+use num_traits::{cast, Float, FloatConst, NumCast, Unsigned, zero};
 
 use crate::shapes::{Configuration, Shape, Shaper, ShapingError};
-use super::linear_algebra::oriented_plane;
+use super::linear_algebra::{is_coplanar, oriented_plane};
 
 /// Represents a regular polyhedron with optional tessellation.
 pub(super) trait Polyhedral {
@@ -14,8 +14,8 @@ pub(super) trait Polyhedral {
     /// Returns a copy of the edge lists of each polyhedral vertex.
     fn edges(&self) -> Vec<Vec<usize>>;
 
-    /// Returns the number of vertices per face.
-    fn vertices_per_face(&self) -> usize;
+    /// Returns the numbers of vertices per face.
+    fn vertices_per_face(&self) -> Vec<usize>;
 
     /// Returns the number of polyhedral vertices.
     fn vertex_count(&self) -> usize {
@@ -39,10 +39,15 @@ pub(super) fn platonic_solid(solid: &(impl Polyhedral + ?Sized)) -> HashSet<Vec<
     let edges = solid.edges();
 
     for i in 0..solid.vertex_count() {
-        find_face(&mut faces, &edges, solid.vertices_per_face(), vec![i]);
+        for j in solid.vertices_per_face() {
+            find_face(&mut faces, &edges, j, vec![i]);
+        }
     }
 
-    faces
+    let vertices = solid.vertices::<f64>();
+    faces.into_iter()
+        .filter(|face| is_coplanar(&vertices, face))
+        .collect()
 }
 
 /// Recursive helper function which finds a vertex's face via DFS and adds it to the result set.
@@ -68,10 +73,10 @@ where
     C: Float + FloatConst,
     I: Copy + NumCast + Unsigned,
 {
-    fn shape(&self, request: Configuration) -> Result<Shape<C, I>, ShapingError> {
+    fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
         let mut vertices: Vec<[C; 3]> = self.vertices();
 
-        if request.orientation.is_left() {
+        if config.orientation.is_left() {
             for vertex in &mut vertices {
                 vertex[2] = vertex[2].neg();
             }
@@ -79,13 +84,13 @@ where
 
         let mut i = Vec::with_capacity(vertices.len());
         i.push(zero());
-        i.push(one());
+        i.push(I::one());
         for index in 2..vertices.len() {
             i.push(cast::<_, I>(index).ok_or(ShapingError::IndexOverflow)?);
         }
 
-        if request.prefer_strips && let Some(index_strips) = self.strips() {
-            let lookup = |index| if request.orientation.is_ccw() {
+        if config.prefer_strips && let Some(index_strips) = self.strips() {
+            let lookup = |index| if config.orientation.is_ccw() {
                 i[index]
             } else {
                 i[self.vertex_count() - 1 - index]
@@ -100,20 +105,33 @@ where
             let mut normals = vec![];
             let mut indices = vec![];
             for face in self.faces() {
-                let (normal, triangle) = oriented_plane(&vertices, &face, request.orientation);
+                let (normal, triangle) = oriented_plane(&vertices, &face, config.orientation);
                 let mut iterator: Vec<_> = triangle.into();
-                for i in 0..self.vertices_per_face() - 3 {
+                for i in 0..face.len() - 3 {
                     iterator = iterator.into_iter()
-                        .chain(oriented_plane(&vertices, &face[i+1..], request.orientation).1)
+                        .chain(oriented_plane(&vertices, &face[i+1..], config.orientation).1)
                         .collect();
                 }
                 for index in iterator {
                     indices.push(i[index]);
                 }
-                normals.push(normal);
+                let tpf = self.vertices_per_face()[0] - 2;
+                let least = self.vertices_per_face().iter().map(|v| v - 2).fold(tpf, |mut a, mut b| loop {
+                    let m = a.min(b);
+                    let r = a.max(b) % m;
+                    if r == 0 {
+                        break m;
+                    }
+                    a = m;
+                    b = r;
+                });
+                let limit = (face.len() - 2) / least;
+                for _var in 1 ..= limit {
+                    normals.push(normal);
+                }
             }
 
-            if request.generate_normals {
+            if config.generate_normals {
                 Shape::with_normals(vertices, normals, indices)
             } else {
                 Shape::without_normals(vertices, indices)

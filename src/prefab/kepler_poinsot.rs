@@ -1,9 +1,10 @@
 use std::collections::HashSet;
-use num_traits::{cast, Float, FloatConst, one, zero};
+use num_traits::{Float, FloatConst, zero};
 
 use crate::prefab::{
-    pentagonal::{Edge, Pentagonal},
     platonic_solid::PlatonicSolid,
+    polygon::Polygon,
+    polygonal::Polygonal,
     polyhedral::{platonic_solid, Polyhedral},
 };
 
@@ -23,87 +24,81 @@ impl Polyhedral for KpPolyhedron {
         match self {
             Self::StellatedDodecahedron => {
                 let f0 = zero();
-                let f1 = one();
-                let f2 = cast::<_, C>(2.).unwrap();
-                let f3 = cast::<_, C>(3.).unwrap();
-                let fh = cast::<_, C>(0.5).unwrap();
-                let sr5 = cast::<_, C>(5.).unwrap().sqrt();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f3 = f2 + f1;
+                let fh = f1 / f2;
+                let sr5 = (f3 + f2).sqrt();
                 let npsi = fh * (sr5 - f1);
                 let psi2 = fh * (f3 - sr5);
                 let npsi3h = fh * (sr5 - f2);
-                let pent = Pentagonal::new(Edge::Unit);
+                let pentagon = Polygon::new(5);
+                let pent_radius = pentagon.radius();
+                let pent_center = pentagon.perpendicular_bisector();
+                let pent_middle = pentagon.middle();
 
                 PlatonicSolid::Icosahedron.vertices()
                     .into_iter()
-                    .map(|[x,y,z]: [C; 3]| [x,-z,y])
                     .chain([
-                        [-fh * psi2, psi2 * pent.center, fh * pent.radius],
-                        [fh * psi2, psi2 * pent.center, fh * pent.radius],
-                        [-fh * npsi, -psi2 * pent.middle, fh * pent.radius],
-                        [fh * npsi, -psi2 * pent.middle, fh * pent.radius],
-                        [f0, psi2 * -pent.radius, fh * pent.radius],
-                        [-fh * npsi, npsi * pent.center, npsi3h * pent.radius],
-                        [fh * npsi, npsi * pent.center, npsi3h * pent.radius],
-                        [-fh, -npsi * pent.middle, npsi3h * pent.radius],
-                        [fh, -npsi * pent.middle, npsi3h * pent.radius],
-                        [f0, -npsi * pent.radius, npsi3h * pent.radius],
-                        [f0, npsi * pent.radius, -npsi3h * pent.radius],
-                        [-fh, npsi * pent.middle, -npsi3h * pent.radius],
-                        [fh, npsi * pent.middle, -npsi3h * pent.radius],
-                        [-fh * npsi, -npsi * pent.center, -npsi3h * pent.radius],
-                        [fh * npsi, -npsi * pent.center, -npsi3h * pent.radius],
-                        [f0, psi2 * pent.radius, -fh * pent.radius],
-                        [-fh * npsi, psi2 * pent.middle, -fh * pent.radius],
-                        [fh * npsi, psi2 * pent.middle, -fh * pent.radius],
-                        [-fh * psi2, -psi2 * pent.center, -fh * pent.radius],
-                        [fh * psi2, -psi2 * pent.center, -fh * pent.radius],
+                        [-fh * psi2, psi2 * pent_center, fh * pent_radius],
+                        [fh * psi2, psi2 * pent_center, fh * pent_radius],
+                        [-fh * npsi, -psi2 * pent_middle, fh * pent_radius],
+                        [fh * npsi, -psi2 * pent_middle, fh * pent_radius],
+                        [f0, psi2 * -pent_radius, fh * pent_radius],
+                        [-fh * npsi, npsi * pent_center, npsi3h * pent_radius],
+                        [fh * npsi, npsi * pent_center, npsi3h * pent_radius],
+                        [-fh, -npsi * pent_middle, npsi3h * pent_radius],
+                        [fh, -npsi * pent_middle, npsi3h * pent_radius],
+                        [f0, -npsi * pent_radius, npsi3h * pent_radius],
+                        [f0, npsi * pent_radius, -npsi3h * pent_radius],
+                        [-fh, npsi * pent_middle, -npsi3h * pent_radius],
+                        [fh, npsi * pent_middle, -npsi3h * pent_radius],
+                        [-fh * npsi, -npsi * pent_center, -npsi3h * pent_radius],
+                        [fh * npsi, -npsi * pent_center, -npsi3h * pent_radius],
+                        [f0, psi2 * pent_radius, -fh * pent_radius],
+                        [-fh * npsi, psi2 * pent_middle, -fh * pent_radius],
+                        [fh * npsi, psi2 * pent_middle, -fh * pent_radius],
+                        [-fh * psi2, -psi2 * pent_center, -fh * pent_radius],
+                        [fh * psi2, -psi2 * pent_center, -fh * pent_radius],
                     ])
-                    .collect()
-            },
-            Self::GreatDodecahedron => {
-                PlatonicSolid::Icosahedron.vertices()
-                    .into_iter()
-                    .map(|[x,y,z]: [C; 3]| [x,-z,y])
                     .collect()
             },
             Self::GreatStellatedDodecahedron => {
                 let f0 = zero();
-                let f1 = one();
-                let f3 = cast::<_, C>(3.).unwrap();
-                let f5 = cast::<_, C>(5.).unwrap();
-                let fh = cast::<_, C>(0.5).unwrap();
-                let fq = cast::<_, C>(0.25).unwrap();
-                let sr5 = cast::<_, C>(5.).unwrap().sqrt();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f3 = f2 + f1;
+                let f5 = f3 + f2;
+                let fh = f1 / f2;
+                let fq = fh * fh;
+                let sr5 = f5.sqrt();
                 let npsi = fh * (sr5 - f1);
                 let psi2 = fh * (f3 - sr5);
-                let pent = Pentagonal::new(Edge::Unit);
-                let half_height = fq * (f5 - sr5) * pent.radius;
-                let circle = fh * npsi * pent.radius;
+                let pentagon = Polygon::new(5);
+                let pent_radius = pentagon.radius();
+                let pent_middle = pentagon.middle();
+                let half_height = fq * (f5 - sr5) * pent_radius;
+                let circle = fh * npsi * pent_radius;
 
                 PlatonicSolid::Dodecahedron.vertices()
                     .into_iter()
                     .chain([
                         [f0, f0, half_height],
-                        [-fh * npsi, -psi2 * pent.middle + npsi * pent.radius, circle],
-                        [fh * npsi, -psi2 * pent.middle + npsi * pent.radius, circle],
-                        [-fh, -psi2 * pent.radius + npsi * pent.middle, circle],
-                        [fh, -psi2 * pent.radius + npsi * pent.middle, circle],
-                        [f0, -npsi * pent.radius, circle],
-                        [f0, npsi * pent.radius, -circle],
-                        [-fh, psi2 * pent.radius - npsi * pent.middle, -circle],
-                        [fh, psi2 * pent.radius - npsi * pent.middle, -circle],
-                        [-fh * npsi, psi2 * pent.middle - npsi * pent.radius, -circle],
-                        [fh * npsi, psi2 * pent.middle - npsi * pent.radius, -circle],
+                        [-fh * npsi, -psi2 * pent_middle + npsi * pent_radius, circle],
+                        [fh * npsi, -psi2 * pent_middle + npsi * pent_radius, circle],
+                        [-fh, -psi2 * pent_radius + npsi * pent_middle, circle],
+                        [fh, -psi2 * pent_radius + npsi * pent_middle, circle],
+                        [f0, -npsi * pent_radius, circle],
+                        [f0, npsi * pent_radius, -circle],
+                        [-fh, psi2 * pent_radius - npsi * pent_middle, -circle],
+                        [fh, psi2 * pent_radius - npsi * pent_middle, -circle],
+                        [-fh * npsi, psi2 * pent_middle - npsi * pent_radius, -circle],
+                        [fh * npsi, psi2 * pent_middle - npsi * pent_radius, -circle],
                         [f0, f0, -half_height],
                     ])
                     .collect()
             },
-            Self::GreatIcosahedron => {
-                PlatonicSolid::Icosahedron.vertices()
-                    .into_iter()
-                    .map(|[x,y,z]: [C; 3]| [x,z,y])
-                    .collect()
-            },
+            Self::GreatDodecahedron | Self::GreatIcosahedron => PlatonicSolid::Icosahedron.vertices(),
         }
     }
 
@@ -129,12 +124,12 @@ impl Polyhedral for KpPolyhedron {
         }
     }
 
-    fn vertices_per_face(&self) -> usize {
+    fn vertices_per_face(&self) -> Vec<usize> {
         // geometrically incorrect but matches `faces()` definition
-        match self {
+        vec![match self {
             Self::GreatDodecahedron => 5,
             _ => 3,
-        }
+        }]
     }
 
     fn faces(&self) -> HashSet<Vec<usize>> {
@@ -186,15 +181,55 @@ mod tests {
     use super::{KpPolyhedron, Polyhedral};
 
     use crate::{Shape, Shaper};
-    use crate::prefab::unit_test::{distance_neighbour, equidistant};
-
-    type Real = f64;
+    use crate::prefab::linear_algebra::is_coplanar;
+    use crate::prefab::unit_test::{distance_neighbour, equidistant, Real};
+    use std::collections::HashSet;
 
     #[allow(clippy::approx_constant)]
     const PHI: Real = 1.618_033_988_749_895;
 
     fn make_shape(solid: KpPolyhedron) -> Shape<Real, u8> {
         solid.shape(Default::default()).expect("Infallible shape")
+    }
+
+    #[test]
+    fn stellated_dodecahedron_vertices() {
+        let solid = KpPolyhedron::StellatedDodecahedron;
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len() - 20);
+    }
+
+    #[test]
+    fn stellated_dodecahedron_true_faces() {
+        let solid = KpPolyhedron::StellatedDodecahedron;
+        let mut true_faces: Vec<HashSet<usize>> = vec![];
+        for face in solid.faces() {
+            let none = true_faces.iter_mut()
+                .map(|true_face| {
+                    let face_union = true_face
+                        .union(&face.iter().map(Clone::clone).collect())
+                        .map(Clone::clone)
+                        .collect();
+                    (true_face, face_union)
+                })
+                .filter(|face_union_product: &(&mut HashSet<usize>, HashSet<usize>)| is_coplanar(
+                    &solid.vertices::<Real>(),
+                    &face_union_product.1.iter().map(Clone::clone).collect::<Vec<_>>())
+                )
+                .fold(true, |_, face_union_product: (&mut HashSet<usize>, HashSet<usize>)| {
+                    *face_union_product.0 = face_union_product.1;
+                    false
+                });
+            if none {
+                true_faces.push(face.into_iter().collect());
+            }
+        }
+        assert_eq!(true_faces.len(), 12);
+    }
+
+    #[test]
+    fn stellated_dodecahedron_render_faces() {
+        let solid = KpPolyhedron::StellatedDodecahedron;
+        assert_eq!(solid.faces().len(), 60);
     }
 
     #[test]
@@ -219,6 +254,18 @@ mod tests {
     }
 
     #[test]
+    fn great_dodecahedron_vertices() {
+        let solid = KpPolyhedron::GreatDodecahedron;
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn great_dodecahedron_faces() {
+        let solid = KpPolyhedron::GreatDodecahedron;
+        assert_eq!(solid.faces().len(), 12);
+    }
+
+    #[test]
     fn great_dodecahedron_centered() {
         equidistant(make_shape(KpPolyhedron::GreatDodecahedron).vertices());
     }
@@ -234,6 +281,46 @@ mod tests {
                 distance_neighbour(1., vertices, i, j);
             }
         }
+    }
+
+    #[test]
+    fn great_stellated_dodecahedron_vertices() {
+        let solid = KpPolyhedron::GreatStellatedDodecahedron;
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len() - 12);
+    }
+
+    #[test]
+    fn great_stellated_dodecahedron_true_faces() {
+        let solid = KpPolyhedron::GreatStellatedDodecahedron;
+        let mut true_faces: Vec<HashSet<usize>> = vec![];
+        for face in solid.faces() {
+            let none = true_faces.iter_mut()
+                .map(|true_face| {
+                    let face_union = true_face
+                        .union(&face.iter().map(Clone::clone).collect())
+                        .map(Clone::clone)
+                        .collect();
+                    (true_face, face_union)
+                })
+                .filter(|face_union_product: &(&mut HashSet<usize>, HashSet<usize>)| is_coplanar(
+                    &solid.vertices::<Real>(),
+                    &face_union_product.1.iter().map(Clone::clone).collect::<Vec<_>>())
+                )
+                .fold(true, |_, face_union_product: (&mut HashSet<usize>, HashSet<usize>)| {
+                    *face_union_product.0 = face_union_product.1;
+                    false
+                });
+            if none {
+                true_faces.push(face.into_iter().collect());
+            }
+        }
+        assert_eq!(true_faces.len(), 12);
+    }
+
+    #[test]
+    fn great_stellated_dodecahedron_render_faces() {
+        let solid = KpPolyhedron::GreatStellatedDodecahedron;
+        assert_eq!(solid.faces().len(), 60);
     }
 
     #[test]
@@ -255,6 +342,18 @@ mod tests {
                 distance_neighbour(PHI + 1., vertices, i, j);
             }
         }
+    }
+
+    #[test]
+    fn great_icosahedron_vertices() {
+        let solid = KpPolyhedron::GreatIcosahedron;
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn great_icosahedron_faces() {
+        let solid = KpPolyhedron::GreatIcosahedron;
+        assert_eq!(solid.faces().len(), 20);
     }
 
     #[test]

@@ -1,6 +1,6 @@
 use std::ops::{AddAssign, SubAssign};
 
-use num_traits::{cast, Float, FloatConst, NumCast, one, Unsigned, zero};
+use num_traits::{cast, Float, FloatConst, NumCast, Unsigned, zero};
 
 use crate::polygon::Polygon;
 use crate::prefab::polygonal::{Polygonal, PolygonalSides};
@@ -27,11 +27,7 @@ impl Wedge {
     }
 }
 
-impl<C, I> Polygonal<C, I> for Wedge
-where
-    C: Float + FloatConst,
-    I: AddAssign + Copy + NumCast + Unsigned,
-{
+impl Polygonal for Wedge {
     fn sides(&self) -> PolygonalSides {
         self.0.sides
     }
@@ -42,68 +38,63 @@ where
     C: Float + FloatConst + SubAssign,
     I: AddAssign + Copy + NumCast + Unsigned,
 {
-    fn shape(&self, request: Configuration) -> Result<Shape<C, I>, ShapingError> {
-        let right_left = !Polygonal::<C, I>::left_right_front_facing(self, request);
-        let mut vertices = Polygonal::<C, I>::vertices(self, right_left);
-        let radius = Polygonal::<C, I>::radius(self);
-        let fh = cast::<_, C>(0.5).unwrap();
+    fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
+        let right_left = !self.left_right_front_facing(config.orientation);
+        let mut vertices = self.vertices(right_left);
+        let radius = self.radius();
+        let f0 = zero();
+        let f1 = C::one();
+        let f2 = f1 + f1;
+        let fh = f1 / f2;
         let cos_theta = fh / radius;
-        let sin_theta = (C::one() - cos_theta * cos_theta).sqrt();
-        let apex = sin_theta * radius * if request.orientation.is_left() {
-            -C::one()
-        } else {
-            one()
-        };
+        let sin_theta = (f1 - cos_theta.powi(2)).sqrt();
+        let apex = sin_theta * radius * if config.orientation.is_left() { -f1 } else { f1 };
         if right_left {
-            vertices.push([-fh, zero(), apex]);
-            vertices.push([fh, zero(), apex]);
+            vertices.push([-fh, f0, apex]);
+            vertices.push([fh, f0, apex]);
         } else {
-            vertices.push([fh, zero(), apex]);
-            vertices.push([-fh, zero(), apex]);
+            vertices.push([fh, f0, apex]);
+            vertices.push([-fh, f0, apex]);
         }
 
-        let mut indices = Polygonal::<C, I>::indices(self);
+        let mut indices = self.indices();
         let mut i = Vec::with_capacity(vertices.len());
         i.push(zero());
-        i.push(one());
+        i.push(I::one());
         for index in 2..vertices.len() {
             i.push(cast::<_, I>(index).ok_or(ShapingError::IndexOverflow)?);
         }
 
-        let base = if request.orientation.is_right() {
-            [zero(), zero(), -C::one()]
-        } else {
-            [zero(), zero(), one()]
-        };
+        let base = [f0, f0, if config.orientation.is_right() { -f1 } else { f1 }];
         let sides = self.0.sides as usize;
         let mut normals = std::iter::repeat_n(base, sides - 2).collect::<Vec<_>>();
 
         let offset: usize = sides.is_multiple_of(2).into();
         let vector = [0, 1, sides + offset];
-        let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+        let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
         normals.push(normal);
         triangle.into_iter().for_each(|index| indices.push(i[index]));
         let vector = [0, sides, sides + 1];
-        let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+        let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
         normals.push(normal);
         triangle.into_iter().for_each(|index| indices.push(i[index]));
         for vertex in 2..vertices.len() - 2 {
             let offset: usize = (sides.is_multiple_of(2) != vertex.is_multiple_of(2)).into();
             let vector = [vertex - 2, vertex, sides + offset];
-            let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+            let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
             normals.push(normal);
             triangle.into_iter().for_each(|index| indices.push(i[index]));
         }
         let vector = [vertices.len() - 4, vertices.len() - 3, sides + offset];
-        let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+        let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
         normals.push(normal);
         triangle.into_iter().for_each(|index| indices.push(i[index]));
         let vector = [vertices.len() - 3 - offset, sides, sides + 1];
-        let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+        let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
         normals.push(normal);
         triangle.into_iter().for_each(|index| indices.push(i[index]));
 
-        if request.generate_normals {
+        if config.generate_normals {
             Shape::with_normals(vertices, normals, indices)
         } else {
             Shape::without_normals(vertices, indices)
@@ -116,12 +107,39 @@ mod tests {
     use super::{Wedge, Shape, Shaper};
 
     use super::super::{
-        linear_algebra::magnitude_squared,
+        linear_algebra::{dot, magnitude_squared, vector},
         unit_test::epsilon_error,
     };
 
     fn make_shape(size: u16) -> Shape<f64, u16> {
         Wedge::new(size).shape(Default::default()).expect("Panics occur before this call")
+    }
+
+    #[test]
+    fn u8_max_sides() {
+        let _: Shape<f32, u8> = Wedge::new(254).shape(Default::default()).unwrap();
+    }
+
+    #[test]
+    #[should_panic]
+    fn u8_overflow() {
+        let _: Shape<f32, u8> = Wedge::new(255).shape(Default::default()).expect("ShapingError :");
+    }
+
+    #[test]
+    fn u16_min_sides() {
+        make_shape(255);
+    }
+
+    #[test]
+    fn u16_max_sides() {
+        make_shape(u16::MAX-1);
+    }
+
+    #[test]
+    #[should_panic]
+    fn u16_overflow() {
+        let _: Shape<f32, u16> = Wedge::new(u16::MAX).shape(Default::default()).expect("ShapingError :");
     }
 
     #[test]
@@ -131,11 +149,11 @@ mod tests {
 
         let a = vertices[0];
         let b = vertices[vertices.len() - 4];
-        epsilon_error((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]).abs());
+        epsilon_error(dot(a, b));
 
         let a = vertices[1];
         let b = vertices[vertices.len() - 3];
-        epsilon_error((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]).abs());
+        epsilon_error(dot(a, b));
     }
 
     #[test]
@@ -147,17 +165,15 @@ mod tests {
         let b = vertices[vertices.len() - 4];
         let c = vertices[vertices.len() - 2];
         epsilon_error(
-            magnitude_squared([a[0] - b[0], a[1] - b[1], a[2] - b[2]]) -
-            magnitude_squared([a[0] - c[0], a[1] - c[1], a[2] - c[2]]) -
-            magnitude_squared([c[0] - b[0], c[1] - b[1], c[2] - b[2]]));
+            magnitude_squared(vector(b, a)) - magnitude_squared(vector(b, c)) - magnitude_squared(vector(c, a))
+        );
 
         let a = vertices[1];
         let b = vertices[vertices.len() - 3];
         let c = vertices[vertices.len() - 1];
         epsilon_error(
-            magnitude_squared([a[0] - b[0], a[1] - b[1], a[2] - b[2]]) -
-            magnitude_squared([a[0] - c[0], a[1] - c[1], a[2] - c[2]]) -
-            magnitude_squared([c[0] - b[0], c[1] - b[1], c[2] - b[2]]));
+            magnitude_squared(vector(b, a)) - magnitude_squared(vector(b, c)) - magnitude_squared(vector(c, a))
+        );
     }
 }
 

@@ -1,6 +1,7 @@
 use std::ops::AddAssign;
 
-use num_traits::{Float, FloatConst, NumCast, one, Unsigned, zero};
+use num_traits::{Float, FloatConst, NumCast, Unsigned, zero};
+use num_traits::bounds::UpperBounded;
 
 use crate::prefab::polygonal::{Polygonal, PolygonalSides};
 use crate::shapes::{Configuration, Shape, Shaper, ShapingError};
@@ -24,11 +25,7 @@ impl Polygon {
     }
 }
 
-impl<C, I> Polygonal<C, I> for Polygon
-where
-    C: Float + FloatConst,
-    I: AddAssign + Copy + NumCast + Unsigned,
-{
+impl Polygonal for Polygon {
     fn sides(&self) -> PolygonalSides {
         self.sides
     }
@@ -37,22 +34,29 @@ where
 impl<C, I> Shaper<C, I> for Polygon
 where
     C: Float + FloatConst,
-    I: AddAssign + Copy + NumCast + Unsigned,
+    I: AddAssign + Copy + NumCast + Unsigned + UpperBounded,
 {
-    fn shape(&self, request: Configuration) -> Result<Shape<C, I>, ShapingError> {
-        let left_right = Polygonal::<C, I>::left_right_front_facing(self, request);
-        let vertices = Polygonal::<C, I>::vertices(self, left_right);
+    fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
+        if I::max_value().to_usize().map(|u| u < (self.sides()-1).into()).unwrap_or_default() {
+            return Err(ShapingError::IndexOverflow);
+        }
 
-        if request.prefer_strips {
+        let left_right = self.left_right_front_facing(config.orientation);
+        let vertices = self.vertices(left_right);
+
+        if config.prefer_strips {
             Shape::as_strips(vertices, vec![])
         } else {
-            let indices = Polygonal::<C, I>::indices(self);
+            let indices = self.indices();
 
-            if request.generate_normals {
-                let normals = if request.orientation.is_left() {
-                    vec!([zero(), zero(), -C::one()])
+            if config.generate_normals {
+                let f0 = zero();
+                let f1 = C::one();
+
+                let normals = if config.orientation.is_left() {
+                    vec![[f0, f0, -f1]]
                 } else {
-                    vec!([zero(), zero(), one()])
+                    vec![[f0, f0, f1]]
                 };
 
                 Shape::with_normals(vertices, normals, indices)
@@ -90,18 +94,18 @@ mod tests {
 
     #[test]
     fn u8_max_sides() {
-        let _: Shape<f32, u8> = Polygon::new(256).shape(Default::default()).expect("Panics occur before this call");
+        let _: Shape<f32, u8> = Polygon::new(256).shape(Default::default()).unwrap();
     }
 
     #[test]
     #[should_panic]
     fn u8_overflow() {
-        let _: Shape<f32, u8> = Polygon::new(257).shape(Default::default()).expect("Panics occur before this call");
+        let _: Shape<f32, u8> = Polygon::new(257).shape(Default::default()).expect("ShapingError :");
     }
 
     #[test]
     fn u16_min_sides() {
-        let _: Shape<f32, u16> = Polygon::new(257).shape(Default::default()).expect("Panics occur before this call");
+        make_shape(257);
     }
 
     #[test]

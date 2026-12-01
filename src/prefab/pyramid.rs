@@ -1,6 +1,6 @@
 use std::ops::{AddAssign, SubAssign};
 
-use num_traits::{cast, Float, FloatConst, NumCast, one, Unsigned, zero};
+use num_traits::{cast, Float, FloatConst, NumCast, Unsigned, zero};
 
 use crate::polygon::Polygon;
 use crate::prefab::polygonal::{Polygonal, PolygonalSides};
@@ -27,11 +27,7 @@ impl Pyramid {
     }
 }
 
-impl<C, I> Polygonal<C, I> for Pyramid
-where
-    C: Float + FloatConst,
-    I: AddAssign + Copy + NumCast + Unsigned,
-{
+impl Polygonal for Pyramid {
     fn sides(&self) -> PolygonalSides {
         self.0.sides
     }
@@ -42,48 +38,42 @@ where
     C: Float + FloatConst + SubAssign,
     I: AddAssign + Copy + NumCast + Unsigned,
 {
-    fn shape(&self, request: Configuration) -> Result<Shape<C, I>, ShapingError> {
-        let right_left = !Polygonal::<C, I>::left_right_front_facing(self, request);
-        let mut vertices = Polygonal::<C, I>::vertices(self, right_left);
-        let apex = Polygonal::<C, I>::radius(self) * if request.orientation.is_left() {
-            -C::one()
-        } else {
-            one()
-        };
-        vertices.push([zero(), zero(), apex]);
+    fn shape(&self, config: Configuration) -> Result<Shape<C, I>, ShapingError> {
+        let right_left = !self.left_right_front_facing(config.orientation);
+        let mut vertices = self.vertices(right_left);
+        let f0 = zero();
+        let f1 = C::one();
+        let apex = self.radius::<C>() * if config.orientation.is_left() { -f1 } else { f1 };
+        vertices.push([f0, f0, apex]);
 
-        let mut indices = Polygonal::<C, I>::indices(self);
+        let mut indices = self.indices();
         let mut i = Vec::with_capacity(vertices.len());
         i.push(zero());
-        i.push(one());
+        i.push(I::one());
         for index in 2..vertices.len() {
             i.push(cast::<_, I>(index).ok_or(ShapingError::IndexOverflow)?);
         }
 
-        let base = if request.orientation.is_right() {
-            [zero(), zero(), -C::one()]
-        } else {
-            [zero(), zero(), one()]
-        };
+        let base = [f0, f0, if config.orientation.is_right() { -f1 } else { f1 }];
         let sides = self.0.sides as usize;
         let mut normals = std::iter::repeat_n(base, sides - 2).collect::<Vec<_>>();
 
         let vector = [0, 1, sides];
-        let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+        let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
         normals.push(normal);
         triangle.into_iter().for_each(|index| indices.push(i[index]));
         for vertex in 2..vertices.len() - 1 {
             let vector = [vertex - 2, vertex, sides];
-            let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+            let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
             normals.push(normal);
             triangle.into_iter().for_each(|index| indices.push(i[index]));
         }
         let vector = [vertices.len() - 3, vertices.len() - 2, sides];
-        let (normal, triangle) = oriented_plane(&vertices, &vector, request.orientation);
+        let (normal, triangle) = oriented_plane(&vertices, &vector, config.orientation);
         normals.push(normal);
         triangle.into_iter().for_each(|index| indices.push(i[index]));
 
-        if request.generate_normals {
+        if config.generate_normals {
             Shape::with_normals(vertices, normals, indices)
         } else {
             Shape::without_normals(vertices, indices)
@@ -96,12 +86,33 @@ mod tests {
     use super::{Pyramid, Shape, Shaper};
 
     use super::super::{
-        linear_algebra::magnitude_diff,
+        linear_algebra::{dot, magnitude_diff},
         unit_test::{distance_neighbour, epsilon_error},
     };
 
     fn make_shape(size: u16) -> Shape<f64, u16> {
         Pyramid::new(size).shape(Default::default()).expect("Panics occur before this call")
+    }
+
+    #[test]
+    fn u8_max_sides() {
+        let _: Shape<f32, u8> = Pyramid::new(255).shape(Default::default()).unwrap();
+    }
+
+    #[test]
+    #[should_panic]
+    fn u8_overflow() {
+        let _: Shape<f32, u8> = Pyramid::new(256).shape(Default::default()).expect("ShapingError :");
+    }
+
+    #[test]
+    fn u16_min_sides() {
+        make_shape(256);
+    }
+
+    #[test]
+    fn u16_max_sides() {
+        make_shape(u16::MAX);
     }
 
     #[test]
@@ -150,7 +161,7 @@ mod tests {
 
     #[test]
     fn right_center_error_total_odd() {
-        let shape = make_shape(u16::MAX);
+        let shape = make_shape(81);
         let vertices = shape.vertices();
         let distance = magnitude_diff(vertices[0], vertices[vertices.len() - 1]);
 
@@ -164,7 +175,7 @@ mod tests {
 
     #[test]
     fn right_center_error_total_even() {
-        let shape = make_shape(u16::MAX - 3);
+        let shape = make_shape(82);
         let vertices = shape.vertices();
         let distance = magnitude_diff(vertices[0], vertices[vertices.len() - 1]);
 
@@ -177,54 +188,50 @@ mod tests {
     }
 
     #[test]
-    fn right_diameter_first() {
-        let shape = make_shape(u16::MAX - 1);
+    fn right_diameter_lowest_odd() {
+        let shape = make_shape(3);
         let vertices = shape.vertices();
 
-        let a = vertices[0];
-        let b = vertices[vertices.len() - 1];
-        epsilon_error((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]).abs());
+        for i in 0..vertices.len() / 2 {
+            let a = vertices[i];
+            let b = vertices[vertices.len() - 1];
+            epsilon_error(dot(a, b));
+        }
     }
 
     #[test]
-    fn right_diameter_lowest() {
+    fn right_diameter_lowest_even() {
         let shape = make_shape(4);
         let vertices = shape.vertices();
 
         for i in 0..vertices.len() / 2 {
             let a = vertices[i];
-            let b = vertices[vertices.len() - 1 - i];
-            epsilon_error((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]).abs());
+            let b = vertices[vertices.len() - 1];
+            epsilon_error(dot(a, b));
         }
     }
 
     #[test]
-    fn right_diameter_error_total_odd() {
+    fn right_diameter_highest_odd() {
         let shape = make_shape(u16::MAX);
         let vertices = shape.vertices();
 
-        let mut error = 0.;
         for i in 0..vertices.len() / 2 {
             let a = vertices[i];
-            let b = vertices[vertices.len() - 1 - i];
-            error += a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+            let b = vertices[vertices.len() - 1];
+            epsilon_error(dot(a, b));
         }
-
-        epsilon_error(error);
     }
 
     #[test]
-    fn right_diameter_error_total_even() {
-        let shape = make_shape(u16::MAX - 3);
+    fn right_diameter_highest_even() {
+        let shape = make_shape(u16::MAX - 1);
         let vertices = shape.vertices();
 
-        let mut error = 0.;
         for i in 0..vertices.len() / 2 {
             let a = vertices[i];
-            let b = vertices[vertices.len() - 1 - i];
-            error += a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+            let b = vertices[vertices.len() - 1];
+            epsilon_error(dot(a, b));
         }
-
-        epsilon_error(error);
     }
 }

@@ -1,7 +1,8 @@
-use num_traits::{cast, Float, FloatConst, one, zero};
+use num_traits::{Float, FloatConst, zero};
 
 use crate::prefab::{
-    pentagonal::{Edge, Pentagonal},
+    polygon::Polygon,
+    polygonal::Polygonal,
     polyhedral::Polyhedral,
 };
 
@@ -22,10 +23,11 @@ impl Polyhedral for PlatonicSolid {
         match self {
             Self::Tetrahedron => {
                 let f0 = zero();
-                let f1 = one::<C>();
-                let fh = cast::<_, C>(0.5).unwrap();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let fh = f1 / f2;
                 let sr2 = FloatConst::SQRT_2();
-                let sr3 = cast::<_, C>(3.).unwrap().sqrt();
+                let sr3 = (f2 + f1).sqrt();
                 let base = -fh / sr2 / sr3;
                 let apex = fh * sr3 / sr2;
 
@@ -37,7 +39,9 @@ impl Polyhedral for PlatonicSolid {
                 ]
             },
             Self::Hexahedron => {
-                let fh = cast::<_, C>(0.5).unwrap();
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let fh = f1 / f2;
 
                 vec![
                     [-fh, -fh, fh],
@@ -65,54 +69,77 @@ impl Polyhedral for PlatonicSolid {
             },
             Self::Dodecahedron => {
                 let f0 = zero();
-                let fh = cast::<_, C>(0.5).unwrap();
-                let pent = Pentagonal::new(Edge::Unit);
-                let agon = Pentagonal::new(Edge::Phi);
-                let inner = fh * fh / pent.width * pent.radius;
-                let outer = fh * (agon.radius + pent.radius);
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let f5 = f2 + f2 + f1;
+                let fh = f1 / f2;
+                let sr5 = f5.sqrt();
+                let phi = fh * (f1 + sr5);
+                let pentagon = Polygon::new(5);
+                // Alternative radius and middle calculations.
+                let pent_radius = fh / pentagon.half_exterior_angle::<C>().sin();
+                let pent_center: C = pentagon.perpendicular_bisector();
+                let pent_width = pentagon.half_width();
+                let pent_middle = pent_radius * pentagon.exterior_angle::<C>().cos();
+                let agon_radius = phi * pent_radius;
+                // Specific calculation for phi * pent_center to control error.
+                let fq = fh * fh;
+                let f10 = f5 + f5;
+                let f22 = f10 + f10 + f2;
+                let agon_center = fq * (f10 + f22 / sr5).sqrt();
+                let agon_width = phi * pent_width;
+                let agon_middle = fh * pent_radius; // equal to phi * pent_middle for R
+                let inner = fh / phi * pent_radius;
+                let outer = fh * (phi * pent_radius + pent_radius);
 
                 vec![
-                    [f0, pent.radius, outer],
-                    [-pent.width, pent.middle, outer],
-                    [pent.width, pent.middle, outer],
-                    [-fh, -pent.center, outer],
-                    [fh, -pent.center, outer],
-                    [f0, agon.radius, inner],
-                    [-agon.width, agon.middle, inner],
-                    [agon.width, agon.middle, inner],
-                    [-pent.width, -agon.center, inner],
-                    [pent.width, -agon.center, inner],
-                    [-pent.width, agon.center, -inner],
-                    [pent.width, agon.center, -inner],
-                    [-agon.width, -agon.middle, -inner],
-                    [agon.width, -agon.middle, -inner],
-                    [f0, -agon.radius, -inner],
-                    [-fh, pent.center, -outer],
-                    [fh, pent.center, -outer],
-                    [-pent.width, -pent.middle, -outer],
-                    [pent.width, -pent.middle, -outer],
-                    [f0, -pent.radius, -outer],
+                    [f0, pent_radius, outer],
+                    [-pent_width, pent_middle, outer],
+                    [pent_width, pent_middle, outer],
+                    [-fh, -pent_center, outer],
+                    [fh, -pent_center, outer],
+                    [f0, agon_radius, inner],
+                    [-agon_width, agon_middle, inner],
+                    [agon_width, agon_middle, inner],
+                    [-pent_width, -agon_center, inner],
+                    [pent_width, -agon_center, inner],
+                    [-pent_width, agon_center, -inner],
+                    [pent_width, agon_center, -inner],
+                    [-agon_width, -agon_middle, -inner],
+                    [agon_width, -agon_middle, -inner],
+                    [f0, -agon_radius, -inner],
+                    [-fh, pent_center, -outer],
+                    [fh, pent_center, -outer],
+                    [-pent_width, -pent_middle, -outer],
+                    [pent_width, -pent_middle, -outer],
+                    [f0, -pent_radius, -outer],
                 ]
             },
             Self::Icosahedron => {
                 let f0 = zero();
-                let fh = cast::<_, C>(0.5).unwrap();
-                let pent = Pentagonal::new(Edge::Unit);
-                let apex = (pent.width / fh - fh) * pent.radius;
+                let f1 = C::one();
+                let f2 = f1 + f1;
+                let fh = f1 / f2;
+                let pentagon = Polygon::new(5);
+                let pent_radius = pentagon.radius();
+                let pent_center: C = pentagon.perpendicular_bisector();
+                let pent_width: C = pentagon.half_width();
+                let pent_middle = pentagon.middle();
+                let apex = (pent_width / fh - fh) * pent_radius;
 
                 vec![
-                    [f0, apex, f0],
-                    [f0, fh * pent.radius, -pent.radius],
-                    [-pent.width, fh * pent.radius, -pent.middle],
-                    [pent.width, fh * pent.radius, -pent.middle],
-                    [-fh, fh * pent.radius, pent.center],
-                    [fh, fh * pent.radius, pent.center],
-                    [-fh, -fh * pent.radius, -pent.center],
-                    [fh, -fh * pent.radius, -pent.center],
-                    [-pent.width, -fh * pent.radius, pent.middle],
-                    [pent.width, -fh * pent.radius, pent.middle],
-                    [f0, -fh * pent.radius, pent.radius],
-                    [f0, -apex, f0],
+                    [f0, f0, apex],
+                    [f0, pent_radius, fh * pent_radius],
+                    [-pent_width, pent_middle, fh * pent_radius],
+                    [pent_width, pent_middle, fh * pent_radius],
+                    [-fh, -pent_center, fh * pent_radius],
+                    [fh, -pent_center, fh * pent_radius],
+                    [-fh, pent_center, -fh * pent_radius],
+                    [fh, pent_center, -fh * pent_radius],
+                    [-pent_width, -pent_middle, -fh * pent_radius],
+                    [pent_width, -pent_middle, -fh * pent_radius],
+                    [f0, -pent_radius, -fh * pent_radius],
+                    [f0, f0, -apex],
                 ]
             },
         }
@@ -141,12 +168,12 @@ impl Polyhedral for PlatonicSolid {
         }
     }
 
-    fn vertices_per_face(&self) -> usize {
-        match self {
+    fn vertices_per_face(&self) -> Vec<usize> {
+        vec![match self {
             Self::Dodecahedron => 5,
             Self::Hexahedron => 4,
             _ => 3,
-        }
+        }]
     }
 
     fn strips(&self) -> Option<Vec<Vec<usize>>> {
@@ -185,9 +212,7 @@ mod tests {
     use super::{PlatonicSolid, Polyhedral};
 
     use crate::{Shape, Shaper};
-    use crate::prefab::unit_test::{distance_neighbour, equidistant, near_distance_neighbour};
-
-    type Real = f64;
+    use crate::prefab::unit_test::{distance_neighbour, equidistant, Real};
 
     #[allow(clippy::approx_constant)]
     const PHI: Real = 1.618_033_988_749_895;
@@ -206,7 +231,13 @@ mod tests {
     #[test]
     fn tetrahedron_vertices() {
         let solid = PlatonicSolid::Tetrahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn tetrahedron_faces() {
+        let solid = PlatonicSolid::Tetrahedron;
+        assert_eq!(solid.faces().len(), 4);
     }
 
     #[test]
@@ -235,7 +266,13 @@ mod tests {
     #[test]
     fn hexahedron_vertices() {
         let solid = PlatonicSolid::Hexahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn hexahedron_faces() {
+        let solid = PlatonicSolid::Hexahedron;
+        assert_eq!(solid.faces().len(), 6);
     }
 
     #[test]
@@ -285,7 +322,13 @@ mod tests {
     #[test]
     fn octahedron_vertices() {
         let solid = PlatonicSolid::Octahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn octahedron_faces() {
+        let solid = PlatonicSolid::Octahedron;
+        assert_eq!(solid.faces().len(), 8);
     }
 
     #[test]
@@ -321,7 +364,13 @@ mod tests {
     #[test]
     fn dodecahedron_vertices() {
         let solid = PlatonicSolid::Dodecahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn dodecahedron_faces() {
+        let solid = PlatonicSolid::Dodecahedron;
+        assert_eq!(solid.faces().len(), 12);
     }
 
     #[test]
@@ -350,7 +399,7 @@ mod tests {
         let diameter = Real::sqrt(3. * PHI * PHI);
 
         for i in 0..solid.vertex_count() / 2 {
-            near_distance_neighbour(diameter, 2, vertices, i, solid.vertex_count() - 1 - i);
+            distance_neighbour(diameter, vertices, i, solid.vertex_count() - 1 - i);
         }
     }
 
@@ -376,7 +425,7 @@ mod tests {
 
         for i in 0..solid.vertex_count() {
             for j in DODECA_NEXTS[solid.vertex_count() - 1 - i].into_iter().filter(|&x| x > i) {
-                near_distance_neighbour(distance, 2, vertices, i, j);
+                distance_neighbour(distance, vertices, i, j);
             }
         }
     }
@@ -397,7 +446,13 @@ mod tests {
     #[test]
     fn icosahedron_vertices() {
         let solid = PlatonicSolid::Icosahedron;
-        assert!(solid.vertex_count() == make_shape(solid).vertices().len());
+        assert_eq!(solid.vertex_count(), make_shape(solid).vertices().len());
+    }
+
+    #[test]
+    fn icosahedron_faces() {
+        let solid = PlatonicSolid::Icosahedron;
+        assert_eq!(solid.faces().len(), 20);
     }
 
     #[test]
